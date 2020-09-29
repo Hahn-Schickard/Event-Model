@@ -1,0 +1,10 @@
+## [0.1.0] - 2020.09.29
+### Added 
+ - Event_Model declaration
+ - unit tests
+ - conan packaging
+ - conan package integration test
+ - documentation
+ - LICENSE and NOTICE files
+ - Contributing guide 
+ - Authors
