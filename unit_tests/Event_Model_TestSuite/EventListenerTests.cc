@@ -1,5 +1,5 @@
 #include "EventModelTestsShared.hpp"
-#include "Event_Model.hpp"
+#include "EventSource.hpp"
 
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"

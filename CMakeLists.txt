@@ -20,6 +20,19 @@ include(conan_install)
 include(compiler_settings)
 execute_conan_install()
 
+#@+ ======================== User PACKAGES configuration ===========================
+option(MULTITHREADING "Enables use of AsyncEventSource class. Links against local thread library" ON)
+
+if(MULTITHREADING)
+        list(APPEND DEPENDENCIES_LIST 
+                    Stoppable
+                    Threads
+        )
+endif()
+#@- ========================= END OF USER CONFIGURATION ============================
+
+FIND_INSTALLED_DEPENDENCIES("${DEPENDENCIES_LIST}")
+
 add_subdirectory(sources)
 add_subdirectory(unit_tests)
 
