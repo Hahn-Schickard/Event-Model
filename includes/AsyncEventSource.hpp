@@ -8,10 +8,10 @@
 #include "Stoppable.hpp"
 
 #include <chrono>
+#include <deque>
 #include <future>
 #include <memory>
-#include <shared_mutex>
-#include <vector>
+#include <mutex>
 
 namespace Event_Model {
 
@@ -30,19 +30,13 @@ struct AsyncEventSource : public EventSourceInterface<EventType> {
    * @param timeout
    */
   AsyncEventSource(std::chrono::microseconds timeout)
-      : cleaner_(std::make_unique<JobCleaner>(timeout, jobs_mutex_, jobs_)) {
-    cleaner_thread_ = std::thread([&]() { cleaner_->start() });
+      : jobs_handler_(std::make_unique<JobsHandler>(timeout)) {
+    jobs_handler_thread_ = std::thread([&]() { jobs_handler_->start(); });
   }
 
   ~AsyncEventSource() {
-    cleaner_->stop();
-    cleaner_thread_.join(); // wait until cleaner is finished
-    for (auto it = jobs_->begin(); it < jobs_->end(); it++) {
-      it->get(); // this will block until job is completed, might need to add
-                 // cancelation flag to EventListener's handleEvent method as
-                 // well
-      jobs_->erase(it);
-    }
+    jobs_handler_->stop();
+    jobs_handler_thread_.join(); // wait until cleaner is finished
   }
 
   void attach(EventListenerPtr<EventType> listener) final {
@@ -56,54 +50,81 @@ struct AsyncEventSource : public EventSourceInterface<EventType> {
 protected:
   void notify(std::shared_ptr<EventType> event) final {
     for (auto listener : listeners_) {
-      auto completion_future = std::async(
-          std::launch::async,
-          [](EventListenerPtr<EventType> listener,
-             std::shared_ptr<EventType> event) { listener->handleEvent(event) },
-          listener, event);
-      std::lock_guard expansion_lock(
-          jobs_mutex_); // lock it so cleaner does not un erase something
-      jobs_->push_back(std::move(completion_future));
+      auto completion_future =
+          std::async(std::launch::async,
+                     [](EventListenerPtr<EventType> listener,
+                        std::shared_ptr<EventType> event) {
+                       listener->handleEvent(event);
+                     },
+                     listener, event);
+      jobs_handler_->addJob(std::move(completion_future));
     }
   }
 
 private:
-  std::unordered_set<EventListenerPtr<EventType>> listeners_;
-  std::vector<std::future<void>> jobs_;
-  std::shared_mutex jobs_mutex_;
-  std::unique_ptr<Stoppable::Stoppable> cleaner_;
-  std::thread cleaner_thread_;
-
-  class JobCleaner : public Stoppable::Stoppable {
+  class JobsHandler : public Stoppable::Stoppable {
     std::chrono::microseconds clear_timeout_;
-    std::shared_mutex jobs_mutex_;
-    std::shared_ptr<std::vector<std::future<void>>> jobs_;
+    std::mutex jobs_mutex_;
+    std::deque<std::future<void>> jobs_;
 
     void cleanup() {
       for (auto it = jobs_->begin(); it < jobs_->end(); it++) {
         auto status = it->wait_for(clear_timeout_);
         if (status == std::future_status::ready) {
-          it->get(); // cleanup the allocated memory
           std::lock_guard deletion_lock(
               jobs_mutex_); // lock it so notify, does not expand vector size,
-                            // moving the end iterator position
+          // moving the end iterator position
+          try {
+            it->get(); // cleanup the allocated memory
+          } catch (std::exception &ex) {
+            // handle exceptions from listeners
+          }
           jobs_->erase(it);
         }
       }
     }
 
+    void clearAll() {
+      for (auto it = jobs_.begin(); it < jobs_.end(); it++) {
+        try {
+          it->get(); // this will block until job is completed, might need to
+                     // add cancelation flag to EventListener's handleEvent
+                     // method as well
+        } catch (std::exception &ex) {
+          // handle any exceptions from listeners
+        }
+        jobs_.erase(it);
+      }
+    }
+
   public:
-    JobCleaner(std::chrono::microseconds clear_timeout,
-               std::shared_mutex jobs_mutex,
-               std::shared_ptr<std::vector<std::future<void>>> jobs)
-        : Stoppable(), jobs_(jobs) {}
+    JobsHandler(std::chrono::microseconds clear_timeout)
+        : Stoppable(), clear_timeout_(clear_timeout) {}
 
     void run() override {
+      std::this_thread::sleep_for(
+          std::chrono::microseconds(1)); // sleep during initialization
       while (!stopRequested()) {
-        cleanup();
+        // maybe wait for a conditional_variable?
+        if (jobs_.empty()) {
+          std::this_thread::sleep_for(clear_timeout_);
+        } else {
+          cleanup();
+        }
       }
+      clearAll();
     };
+
+    void addJob(std::future<void> completion_future) {
+      std::lock_guard expansion_lock(
+          jobs_mutex_); // lock it so cleaner does not un erase something
+      jobs_.push_back(move(completion_future));
+    }
   };
+
+  std::unordered_set<EventListenerPtr<EventType>> listeners_;
+  std::unique_ptr<JobsHandler> jobs_handler_;
+  std::thread jobs_handler_thread_;
 };
 
 } // namespace Event_Model
