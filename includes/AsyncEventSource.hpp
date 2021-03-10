@@ -9,28 +9,37 @@
 
 #include <chrono>
 #include <deque>
+#include <functional>
 #include <future>
 #include <memory>
 #include <mutex>
 
 namespace Event_Model {
 
+using ExceptionHandler = std::function<void(std::exception &)>;
+
 template <typename EventType>
 struct AsyncEventSource : public EventSourceInterface<EventType> {
   /**
-   * @brief Sets job clearing check timeout to default value
+   * @brief Sets job clearing check timeout to default value and a given
+   * Exception handling function callback
    *
+   * @param handler
    */
-  AsyncEventSource() : AsyncEventSource(std::chrono::microseconds(10)) {}
+  AsyncEventSource(ExceptionHandler handler)
+      : AsyncEventSource(handler, std::chrono::microseconds(10)) {}
 
   /**
-   * @brief Sets job clearing check timeout.
-   * Take note, the larger the value, the longer each check will take
+   * @brief Sets job clearing check timeout and a given
+   * Exception handling function callback.
+   * Take note, the larger the value, the longer it will take to destroy this
+   * object
    *
+   * @param handler
    * @param timeout
    */
-  AsyncEventSource(std::chrono::microseconds timeout)
-      : jobs_handler_(std::make_unique<JobsHandler>(timeout)) {
+  AsyncEventSource(ExceptionHandler handler, std::chrono::microseconds timeout)
+      : jobs_handler_(std::make_unique<JobsHandler>(handler, timeout)) {
     jobs_handler_thread_ = std::thread([&]() { jobs_handler_->start(); });
   }
 
@@ -63,6 +72,7 @@ protected:
 
 private:
   class JobsHandler : public Stoppable::Stoppable {
+    ExceptionHandler handler_;
     std::chrono::microseconds clear_timeout_;
     std::mutex jobs_mutex_;
     std::deque<std::future<void>> jobs_;
@@ -77,7 +87,7 @@ private:
           try {
             it->get(); // cleanup the allocated memory
           } catch (std::exception &ex) {
-            // handle exceptions from listeners
+            handler(ex);
           }
           jobs_->erase(it);
         }
@@ -91,15 +101,16 @@ private:
                      // add cancelation flag to EventListener's handleEvent
                      // method as well
         } catch (std::exception &ex) {
-          // handle any exceptions from listeners
+          handler(ex);
         }
         jobs_.erase(it);
       }
     }
 
   public:
-    JobsHandler(std::chrono::microseconds clear_timeout)
-        : Stoppable(), clear_timeout_(clear_timeout) {}
+    JobsHandler(ExceptionHandler handler,
+                std::chrono::microseconds clear_timeout)
+        : Stoppable(), handler_(handler), clear_timeout_(clear_timeout) {}
 
     void run() override {
       std::this_thread::sleep_for(
