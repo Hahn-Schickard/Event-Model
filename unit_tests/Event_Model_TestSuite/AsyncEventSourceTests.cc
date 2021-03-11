@@ -1,0 +1,99 @@
+#include "AsyncEventSource.hpp"
+#include "EventModelTestsShared.hpp"
+
+#include "gmock/gmock.h"
+#include "gtest/gtest.h"
+#include <functional>
+#include <memory>
+
+using namespace std;
+using namespace Event_Model;
+using ::testing::Exactly;
+using ::testing::Throw;
+
+struct ExceptionHandlerInterface {
+  virtual void handle(const exception &ex) = 0;
+};
+
+struct MockExceptionHandler : public ExceptionHandlerInterface {
+  MOCK_METHOD(void, handle, (const exception &), (override final));
+};
+
+TEST(CallbackTest, canCall) {
+  auto handler = make_shared<MockExceptionHandler>();
+  EXPECT_CALL(*handler, handle(::testing::_)).Times(Exactly(1));
+
+  auto callback =
+      bind(&ExceptionHandlerInterface::handle, handler, placeholders::_1);
+
+  callback(runtime_error(""));
+}
+
+class Vestibule : public AsyncEventSource<PersonEvent> {
+public:
+  Vestibule(shared_ptr<ExceptionHandlerInterface> handler)
+      : AsyncEventSource(bind(&ExceptionHandlerInterface::handle, handler,
+                              placeholders::_1)) {}
+
+  void registerPerson(string name) {
+    notify(make_shared<PersonEvent>(name, PersonEventType::REGISTERED));
+  }
+  void deregisterPerson(string name) {
+    notify(make_shared<PersonEvent>(name, PersonEventType::DEREGISTERED));
+  }
+};
+
+class Booth : public EventListener<PersonEvent> {
+public:
+  Booth(shared_ptr<Vestibule> event_source) : EventListener(event_source) {}
+
+  MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent>), (override final));
+};
+
+class AsyncEventSourceTests : public ::testing::Test {
+protected:
+  void SetUp() override {
+    try {
+      exception_handler = make_shared<MockExceptionHandler>();
+      vestibule = make_shared<Vestibule>(exception_handler);
+      freiburg_booth = make_shared<Booth>(vestibule);
+      pozdam_booth = make_shared<Booth>(vestibule);
+    } catch (exception &ex) {
+      cerr << "Cought an unhandeled exception while initializing tests "
+              "fixture. Exception: "
+           << ex.what() << endl;
+    }
+  }
+
+  shared_ptr<MockExceptionHandler> exception_handler;
+  shared_ptr<Vestibule> vestibule;
+  shared_ptr<Booth> freiburg_booth;
+  shared_ptr<Booth> pozdam_booth;
+};
+
+TEST_F(AsyncEventSourceTests, canNotifyListeners) {
+  EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_)).Times(1);
+  EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(1);
+  EXPECT_CALL(*exception_handler, handle(::testing::_)).Times(Exactly(0));
+
+  try {
+    vestibule->registerPerson("Steve");
+  } catch (exception &ex) {
+    FAIL() << "Cought unhandeled exception from vestibule. Exception: "
+           << ex.what() << endl;
+  }
+}
+
+TEST_F(AsyncEventSourceTests, canHandleExceptionFromNotifer) {
+  EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_)).Times(1);
+  EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_))
+      .WillOnce(Throw(runtime_error("Exception thrown from Pozdam.")));
+  EXPECT_CALL(*exception_handler, handle(::testing::_)).Times(Exactly(1));
+
+  try {
+    vestibule->registerPerson("Steve");
+  } catch (exception &ex) {
+    FAIL() << "Cought unhandeled exception from vestibule. Exception: "
+           << ex.what() << endl;
+  }
+}
