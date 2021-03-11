@@ -16,7 +16,7 @@
 
 namespace Event_Model {
 
-using ExceptionHandler = std::function<void(std::exception &)>;
+using ExceptionHandler = std::function<void(const std::exception &)>;
 
 template <typename EventType>
 struct AsyncEventSource : public EventSourceInterface<EventType> {
@@ -71,14 +71,14 @@ protected:
   }
 
 private:
-  class JobsHandler : public Stoppable::Stoppable {
+  class JobsHandler : public Stoppable {
     ExceptionHandler handler_;
     std::chrono::microseconds clear_timeout_;
     std::mutex jobs_mutex_;
     std::deque<std::future<void>> jobs_;
 
     void cleanup() {
-      for (auto it = jobs_->begin(); it < jobs_->end(); it++) {
+      for (auto it = jobs_.begin(); it < jobs_.end(); it++) {
         auto status = it->wait_for(clear_timeout_);
         if (status == std::future_status::ready) {
           std::lock_guard deletion_lock(
@@ -87,9 +87,9 @@ private:
           try {
             it->get(); // cleanup the allocated memory
           } catch (std::exception &ex) {
-            handler(ex);
+            handler_(std::move(ex));
           }
-          jobs_->erase(it);
+          jobs_.erase(it);
         }
       }
     }
@@ -101,7 +101,7 @@ private:
                      // add cancelation flag to EventListener's handleEvent
                      // method as well
         } catch (std::exception &ex) {
-          handler(ex);
+          handler_(std::move(ex));
         }
         jobs_.erase(it);
       }
@@ -112,7 +112,7 @@ private:
                 std::chrono::microseconds clear_timeout)
         : Stoppable(), handler_(handler), clear_timeout_(clear_timeout) {}
 
-    void run() override {
+    void run() override final {
       std::this_thread::sleep_for(
           std::chrono::microseconds(1)); // sleep during initialization
       while (!stopRequested()) {
