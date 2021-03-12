@@ -10,11 +10,11 @@ using namespace Event_Model;
 enum class LotteryEventType { WON, DISQUALIFIED };
 
 class LotteryEvent {
-  std::string name;
+  string name;
   LotteryEventType event;
 
 public:
-  LotteryEvent(std::string person_name, LotteryEventType event_type)
+  LotteryEvent(string person_name, LotteryEventType event_type)
       : name(move(person_name)), event(event_type) {}
 
   bool operator==(const LotteryEvent &comparison) {
@@ -24,23 +24,42 @@ public:
       return false;
   }
 
-  const std::string &getName() const { return name; }
+  const string &getName() const { return name; }
   LotteryEventType getEventType() const { return event; }
 };
 
 void handleException(const exception &ex) { cerr << ex.what() << endl; }
 
 struct Lottery : public AsyncEventSource<LotteryEvent> {
-  Lottery() : AsyncEventSource(bind(&handleException, placeholders::_1)) {}
+  string winner_ = string();
 
-  void announceWinner(std::string name) {
-    cout << name << " has won the Lottery!" << endl;
-    notify(make_shared<LotteryEvent>(name, LotteryEventType::WON));
+  Lottery() : AsyncEventSource(bind(&handleException, placeholders::_1)) {
+    cout << "~~~~~~~~~~~~ A New Lottery Has Started! ~~~~~~~~~~~~" << endl;
   }
 
-  void disqualify(std::string name) {
+  ~Lottery() {
+    cout << "~~~~~~~~~~~~ The Lottery Has Ended! ~~~~~~~~~~~~" << endl;
+    announceWinner();
+  }
+
+  void setWinner(string name) { winner_ = name; }
+
+  void disqualify(string name) {
     cout << name << " has been disqualified for cheating." << endl;
     notify(make_shared<LotteryEvent>(name, LotteryEventType::DISQUALIFIED));
+  }
+
+private:
+  void announceWinner() {
+    if (!winner_.empty()) {
+      cout << winner_ << " has won the Lottery! Congratulations!" << endl;
+      notify(make_shared<LotteryEvent>(winner_, LotteryEventType::WON));
+      cout << "All participants have been notified!" << endl;
+    } else {
+      cout << "No one has won this Lottery. The Prize is still unclaimed for "
+              "the next Lottery!"
+           << endl;
+    }
   }
 };
 
@@ -50,7 +69,9 @@ protected:
 
 public:
   Player(shared_ptr<Lottery> lottery, string name)
-      : EventListener(lottery), name_(name) {}
+      : EventListener(lottery), name_(name) {
+    cout << name_ << " : I am going to win this one!" << endl;
+  }
 
   void handleEvent(shared_ptr<LotteryEvent> event) override {
     if (event->getName() == name_) {
@@ -70,7 +91,9 @@ public:
 
 class Cheater : public Player {
 public:
-  Cheater(shared_ptr<Lottery> lottery, string name) : Player(lottery, name) {}
+  Cheater(shared_ptr<Lottery> lottery, string name) : Player(lottery, name) {
+    cout << name_ << " : Lets make sure I wind this one!" << endl;
+  }
 
   void handleEvent(shared_ptr<LotteryEvent> event) override final {
     if (event->getName() == name_) {
@@ -119,24 +142,34 @@ public:
 };
 
 int main() {
-  auto eurojackpot = make_shared<Lottery>();
-  auto tod = make_shared<DisinterestedPlayer>(eurojackpot, "Tod");
-  auto calus = make_shared<DisinterestedPlayer>(eurojackpot, "Calus");
-  auto darius = make_shared<Player>(eurojackpot, "Darius");
-  auto rob = make_shared<Cheater>(eurojackpot, "Rob");
-  auto steal = make_shared<Cheater>(eurojackpot, "Steal");
-  auto bob = make_shared<Player>(eurojackpot, "Bob");
+  {
+    auto start = chrono::high_resolution_clock::now();
+    auto eurojackpot = make_shared<Lottery>();
+    auto tod = make_shared<DisinterestedPlayer>(eurojackpot, "Tod");
+    auto calus = make_shared<DisinterestedPlayer>(eurojackpot, "Calus");
+    auto darius = make_shared<Player>(eurojackpot, "Darius");
+    auto rob = make_shared<Cheater>(eurojackpot, "Rob");
+    auto steal = make_shared<Cheater>(eurojackpot, "Steal");
+    auto bob = make_shared<Player>(eurojackpot, "Bob");
 
-  eurojackpot->disqualify("Rob");
-  eurojackpot->disqualify("Calus");
-  eurojackpot->disqualify("Darius");
-  eurojackpot->announceWinner("Tod");
+    eurojackpot->disqualify("Rob");
+    eurojackpot->disqualify("Calus");
+    eurojackpot->disqualify("Darius");
+    eurojackpot->setWinner("Tod");
+
+    eurojackpot.reset();
+    auto end = chrono::high_resolution_clock::now();
+    cout << " Eurojackpot lottery took: "
+         << chrono::duration_cast<chrono::milliseconds>(end - start).count()
+         << " milliseconds to finish!" << endl;
+  }
 
   auto nonsense_lottery = make_shared<Lottery>();
   auto dovydas = make_shared<DisinterestedPlayer>(nonsense_lottery, "Dovydas");
   auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
 
-  nonsense_lottery->announceWinner("Cheetah");
+  nonsense_lottery->setWinner("Cheetah");
+  nonsense_lottery.reset();
 
   return EXIT_SUCCESS;
 }
