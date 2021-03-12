@@ -53,7 +53,7 @@ protected:
     for (auto listener : this->listeners_) {
       auto completion_future =
           std::async(std::launch::async,
-                     [](EventListenerPtr<EventType> listener,
+                     [](EventListenerRawPtr<EventType> listener,
                         std::shared_ptr<EventType> event) {
                        listener->handleEvent(event);
                      },

@@ -4,6 +4,7 @@
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 #include <functional>
+#include <iostream>
 #include <memory>
 
 using namespace std;
@@ -16,7 +17,7 @@ struct ExceptionHandlerInterface {
 };
 
 struct MockExceptionHandler : public ExceptionHandlerInterface {
-  MOCK_METHOD(void, handle, (const exception &), (override final));
+  MOCK_METHOD(void, handle, (const exception &ex), (override final));
 };
 
 TEST(CallbackTest, canCall) {
@@ -35,6 +36,11 @@ public:
       : AsyncEventSource(bind(&ExceptionHandlerInterface::handle, handler,
                               placeholders::_1)) {}
 
+  void attach(EventListenerRawPtr<PersonEvent> listener) override {
+    cout << "Attatching a listener!" << endl;
+    AsyncEventSource::attach(listener);
+  }
+
   void registerPerson(string name) {
     notify(make_shared<PersonEvent>(name, PersonEventType::REGISTERED));
   }
@@ -47,7 +53,16 @@ class Booth : public EventListener<PersonEvent> {
 public:
   Booth(shared_ptr<Vestibule> event_source) : EventListener(event_source) {}
 
-  MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent>), (override final));
+  MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent> event),
+              (override final));
+
+  void addDelay(chrono::microseconds delay = chrono::microseconds(10)) {
+    ON_CALL(*this, handleEvent)
+        .WillByDefault([this, delay](shared_ptr<PersonEvent> /*event*/) {
+          this_thread::sleep_for(delay);
+          cout << "Done sleeping!" << endl;
+        });
+  }
 };
 
 class AsyncEventSourceTests : public ::testing::Test {
@@ -72,9 +87,11 @@ protected:
 };
 
 TEST_F(AsyncEventSourceTests, canNotifyListeners) {
-  EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_)).Times(1);
-  EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(1);
-  EXPECT_CALL(*exception_handler, handle(::testing::_)).Times(Exactly(0));
+  // EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_)).Times(1);
+  // EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(1);
+  // EXPECT_CALL(*exception_handler, handle(::testing::_)).Times(Exactly(0));
+  freiburg_booth->addDelay();
+  pozdam_booth->addDelay();
 
   try {
     vestibule->registerPerson("Steve");
