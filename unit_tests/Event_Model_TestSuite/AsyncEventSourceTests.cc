@@ -37,7 +37,7 @@ public:
                               placeholders::_1)) {}
 
   void attach(EventListenerRawPtr<PersonEvent> listener) override {
-    cout << "Attatching a listener!" << endl;
+    cout << "Attatching a listener at: " << listener << " address" << endl;
     AsyncEventSource::attach(listener);
   }
 
@@ -50,8 +50,11 @@ public:
 };
 
 class Booth : public EventListener<PersonEvent> {
+  string name_ = string();
+
 public:
-  Booth(shared_ptr<Vestibule> event_source) : EventListener(event_source) {}
+  Booth(shared_ptr<Vestibule> event_source, string name)
+      : EventListener(event_source), name_(name) {}
 
   MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent> event),
               (override final));
@@ -71,8 +74,8 @@ protected:
     try {
       exception_handler = make_shared<MockExceptionHandler>();
       vestibule = make_shared<Vestibule>(exception_handler);
-      freiburg_booth = make_shared<Booth>(vestibule);
-      pozdam_booth = make_shared<Booth>(vestibule);
+      freiburg_booth = make_shared<Booth>(vestibule, "Freiburg University");
+      pozdam_booth = make_shared<Booth>(vestibule, "Pozdam University");
     } catch (exception &ex) {
       cerr << "Cought an unhandeled exception while initializing tests "
               "fixture. Exception: "
@@ -87,14 +90,15 @@ protected:
 };
 
 TEST_F(AsyncEventSourceTests, canNotifyListeners) {
-  // EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_)).Times(1);
-  // EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(1);
-  // EXPECT_CALL(*exception_handler, handle(::testing::_)).Times(Exactly(0));
+  EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_)).Times(1);
+  EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(1);
+  EXPECT_CALL(*exception_handler, handle(::testing::_)).Times(Exactly(0));
   freiburg_booth->addDelay();
   pozdam_booth->addDelay();
 
   try {
     vestibule->registerPerson("Steve");
+    cout << "do I need to call somthing afterwards?" << endl;
   } catch (exception &ex) {
     FAIL() << "Cought unhandeled exception from vestibule. Exception: "
            << ex.what() << endl;
