@@ -48,17 +48,9 @@ struct AsyncEventSource : public EventSourceInterface<EventType> {
     jobs_handler_thread_.join(); // wait until cleaner is finished
   }
 
-  void attach(EventListenerPtr<EventType> listener) final {
-    listeners_.insert(listener);
-  }
-
-  void detach(EventListenerPtr<EventType> listener) final {
-    listeners_.erase(listeners_.find(listener));
-  }
-
 protected:
   void notify(std::shared_ptr<EventType> event) final {
-    for (auto listener : listeners_) {
+    for (auto listener : this->listeners_) {
       auto completion_future =
           std::async(std::launch::async,
                      [](EventListenerPtr<EventType> listener,
@@ -133,7 +125,6 @@ private:
     }
   };
 
-  std::unordered_set<EventListenerPtr<EventType>> listeners_;
   std::unique_ptr<JobsHandler> jobs_handler_;
   std::thread jobs_handler_thread_;
 };

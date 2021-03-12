@@ -36,11 +36,18 @@ template <typename EventType> class EventSourceInterface {
 public:
   virtual ~EventSourceInterface() = default;
 
-  virtual void attach(EventListenerPtr<EventType> listener) = 0;
-  virtual void detach(EventListenerPtr<EventType> listener) = 0;
+  void attach(EventListenerPtr<EventType> listener) {
+    listeners_.insert(listener);
+  }
+
+  void detach(EventListenerPtr<EventType> listener) {
+    listeners_.erase(listeners_.find(listener));
+  }
 
 protected:
   virtual void notify(std::shared_ptr<EventType> event) = 0;
+
+  std::unordered_set<EventListenerPtr<EventType>> listeners_;
 };
 } // namespace Event_Model
 

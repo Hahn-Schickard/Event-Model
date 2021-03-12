@@ -10,8 +10,6 @@ using namespace Event_Model;
 
 class RegistrationTableMock : public EventSourceInterface<PersonEvent> {
 public:
-  MOCK_METHOD(void, attach, (EventListenerPtr<PersonEvent>), (override));
-  MOCK_METHOD(void, detach, (EventListenerPtr<PersonEvent>), (override));
   MOCK_METHOD(void, notify, (std::shared_ptr<PersonEvent>), (override));
 };
 
@@ -29,12 +27,6 @@ public:
 
   void handleEvent(std::shared_ptr<PersonEvent>) override {}
 };
-
-TEST_F(EventSourceTests, canAttachAndDetatch) {
-  EXPECT_CALL(*table, attach(::testing::_)).Times(1);
-  EXPECT_CALL(*table, detach(::testing::_)).Times(1);
-  EXPECT_NO_THROW(make_shared<ConventionBooth>(table));
-}
 
 TEST(EventSourceExceptionTests, canThrowInvalidArgument) {
   auto non_existant_table = shared_ptr<RegistrationTableMock>();
