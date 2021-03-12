@@ -8,23 +8,27 @@
 namespace Event_Model {
 template <typename EventType> class EventSourceInterface;
 template <typename EventType>
-using EventSourceInterfacePtr =
-    std::shared_ptr<EventSourceInterface<EventType>>;
+using EventSourceInterfacePtr = std::weak_ptr<EventSourceInterface<EventType>>;
 
 template <typename EventType> class EventListener {
   EventSourceInterfacePtr<EventType> broadcaster_;
 
 public:
-  EventListener(EventSourceInterfacePtr<EventType> broadcaster)
-      : broadcaster_(broadcaster) {
-    if (broadcaster)
-      broadcaster_->attach(this);
-    else
+  EventListener(EventSourceInterfacePtr<EventType> event_source)
+      : broadcaster_(event_source) {
+    if (auto broadcaster = broadcaster_.lock()) {
+      broadcaster->attach(this);
+    } else {
       throw std::invalid_argument(
           "EventSourceInterfacePtr can not be a nullptr.");
+    }
   }
 
-  ~EventListener() { broadcaster_->detach(this); }
+  ~EventListener() {
+    if (auto broadcaster = broadcaster_.lock()) {
+      broadcaster->detach(this);
+    }
+  }
 
   virtual void handleEvent(std::shared_ptr<EventType>) = 0;
 };
