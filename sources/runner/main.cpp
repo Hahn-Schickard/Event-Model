@@ -171,7 +171,7 @@ int main() {
   auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
 
   nonsense_lottery->setWinner("Cheetah");
+  nonsense_lottery.reset(); // handle thrown exception
 
-  return EXIT_SUCCESS; // No need to reset the smart pointer since it will be
-                       // cleaned up at end of the program
+  return EXIT_SUCCESS;
 }
