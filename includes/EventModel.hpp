@@ -2,7 +2,6 @@
 #define __GENERIC_EVENT_MODEL_HPP
 
 #include <memory>
-#include <stdexcept>
 #include <unordered_set>
 
 namespace Event_Model {
@@ -30,7 +29,7 @@ public:
     }
   }
 
-  virtual void handleEvent(std::shared_ptr<EventType>) = 0;
+  virtual void handleEvent(std::shared_ptr<EventType> /*event*/) = 0;
 };
 
 template <typename EventType>
