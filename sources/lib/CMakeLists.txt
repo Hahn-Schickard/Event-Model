@@ -12,7 +12,7 @@ add_library(${THIS} INTERFACE)
 
 if(MULTITHREADING)
     message(STATUS "Enabling multithread asnyc event source!")
-    add_compile_definitions(MULTITHREADED)
+    target_compile_definitions(${THIS} INTERFACE MULTITHREADED)
     target_link_libraries(${THIS} INTERFACE
                                   Stoppable::Stoppable
                                   Threads::Threads

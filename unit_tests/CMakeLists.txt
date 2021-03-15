@@ -17,6 +17,8 @@ target_link_libraries(${THIS} PUBLIC
                               Event_Model_Pattern
 )
 
+target_compile_definitions(${THIS} PUBLIC MULTITHREADED)
+
 add_test(
     NAME ${THIS}
     COMMAND ${THIS}
