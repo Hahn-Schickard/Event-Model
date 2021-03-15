@@ -17,13 +17,6 @@ public:
   LotteryEvent(string person_name, LotteryEventType event_type)
       : name(move(person_name)), event(event_type) {}
 
-  bool operator==(const LotteryEvent &comparison) {
-    if (name == comparison.name && event == comparison.event)
-      return true;
-    else
-      return false;
-  }
-
   const string &getName() const { return name; }
   LotteryEventType getEventType() const { return event; }
 };
@@ -72,6 +65,8 @@ public:
       : EventListener(lottery), name_(name) {
     cout << name_ << " : I am going to win this one!" << endl;
   }
+
+  virtual ~Player() = default;
 
   void handleEvent(shared_ptr<LotteryEvent> event) override {
     if (event->getName() == name_) {
@@ -142,11 +137,17 @@ public:
 };
 
 int main() {
-  {
+  { // scoped setup to showcase memory cleanup from smart ptrs
     auto start = chrono::high_resolution_clock::now();
+
     auto eurojackpot = make_shared<Lottery>();
     auto tod = make_shared<DisinterestedPlayer>(eurojackpot, "Tod");
     auto calus = make_shared<DisinterestedPlayer>(eurojackpot, "Calus");
+    { // scoped registration to showcase listener detachment
+      auto mortarius = new DisinterestedPlayer(eurojackpot, "Mortarius");
+      // scope stops access to mortarius after it is deleted
+      delete mortarius;
+    }
     auto darius = make_shared<Player>(eurojackpot, "Darius");
     auto rob = make_shared<Cheater>(eurojackpot, "Rob");
     auto steal = make_shared<Cheater>(eurojackpot, "Steal");
@@ -157,7 +158,8 @@ int main() {
     eurojackpot->disqualify("Darius");
     eurojackpot->setWinner("Tod");
 
-    eurojackpot.reset();
+    eurojackpot.reset(); // reseting the last shared_ptr calls it's destructor
+
     auto end = chrono::high_resolution_clock::now();
     cout << " Eurojackpot lottery took: "
          << chrono::duration_cast<chrono::milliseconds>(end - start).count()
@@ -169,7 +171,7 @@ int main() {
   auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
 
   nonsense_lottery->setWinner("Cheetah");
-  nonsense_lottery.reset();
 
-  return EXIT_SUCCESS;
+  return EXIT_SUCCESS; // No need to reset the smart pointer since it will be
+                       // cleaned up at end of the program
 }
