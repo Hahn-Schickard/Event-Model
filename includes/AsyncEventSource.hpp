@@ -1,7 +1,6 @@
 #ifndef __EVENT_MODEL_ASYNC_EVENT_SOURCE_HPP
 #define __EVENT_MODEL_ASYNC_EVENT_SOURCE_HPP
 
-#define MULTITHREADED
 #ifdef MULTITHREADED
 
 #include "EventModel.hpp"
@@ -49,11 +48,13 @@ struct AsyncEventSource : public EventSourceInterface<EventType> {
   }
 
 protected:
-  void notify(std::shared_ptr<EventType> event) final {
+  void notify(std::shared_ptr<EventType> event) override final {
     for (auto listener : this->listeners_) {
+      // This implementation can cause problems on platforms with limmitied
+      // threads, might need to implement job limiter and queue system.
       auto completion_future =
           std::async(std::launch::async,
-                     [](EventListenerRawPtr<EventType> listener,
+                     [](const EventListenerRawPtr<EventType> listener,
                         std::shared_ptr<EventType> event) {
                        listener->handleEvent(event);
                      },
