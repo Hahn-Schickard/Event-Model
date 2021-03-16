@@ -1,18 +1,21 @@
 #ifndef __EVENT_MODEL_EVENT_SOURCE_HPP
 #define __EVENT_MODEL_EVENT_SOURCE_HPP
 
-#include "EventModel.hpp"
+#include "EventSourceInterface.hpp"
 
 namespace Event_Model {
 template <typename EventType>
-class EventSource : public EventSourceInterface<EventType> {
+struct EventSource : EventSourceInterface<EventType> {
 protected:
-  void notify(std::shared_ptr<EventType> event) final {
+  virtual void notify(std::shared_ptr<EventType> event) override {
     for (auto listener : this->listeners_) {
-      listener->handleEvent(event);
+      listener.second(event);
     }
   }
 };
+
+template <typename EventType>
+using EventSourcePtr = std::shared_ptr<EventSource<EventType>>;
 
 } // namespace Event_Model
 

@@ -1,3 +1,4 @@
+#include "EventListenerInterface.hpp"
 #include "EventModelTestsShared.hpp"
 #include "EventSource.hpp"
 
@@ -19,10 +20,10 @@ public:
   }
 };
 
-class ConventionBoothMock : public EventListener<PersonEvent> {
+class ConventionBoothMock : public EventListenerInterface<PersonEvent> {
 public:
   ConventionBoothMock(shared_ptr<RegistrationTable> table)
-      : EventListener(table) {}
+      : EventListenerInterface(table) {}
 
   MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent>), (override));
 };

@@ -1,4 +1,4 @@
-#include "EventModel.hpp"
+#include "EventListenerInterface.hpp"
 #include "EventModelTestsShared.hpp"
 
 #include "gmock/gmock.h"
@@ -20,10 +20,10 @@ protected:
   shared_ptr<RegistrationTableMock> table;
 };
 
-class ConventionBooth : public EventListener<PersonEvent> {
+class ConventionBooth : public EventListenerInterface<PersonEvent> {
 public:
   ConventionBooth(shared_ptr<RegistrationTableMock> table)
-      : EventListener(table) {}
+      : EventListenerInterface(table) {}
 
   void handleEvent(std::shared_ptr<PersonEvent>) override {}
 };

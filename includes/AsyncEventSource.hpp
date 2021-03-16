@@ -3,7 +3,7 @@
 
 #ifdef MULTITHREADED
 
-#include "EventModel.hpp"
+#include "EventSourceInterface.hpp"
 #include "Stoppable.hpp"
 
 #include <chrono>
@@ -13,12 +13,15 @@
 #include <memory>
 #include <mutex>
 
+#include <iostream>
+#include <typeinfo>
+
 namespace Event_Model {
 
 using ExceptionHandler = std::function<void(const std::exception &)>;
 
 template <typename EventType>
-struct AsyncEventSource : public EventSourceInterface<EventType> {
+struct AsyncEventSource : EventSourceInterface<EventType> {
   /**
    * @brief Sets job clearing check timeout to default value and a given
    * Exception handling function callback
@@ -48,17 +51,15 @@ struct AsyncEventSource : public EventSourceInterface<EventType> {
   }
 
 protected:
-  void notify(std::shared_ptr<EventType> event) override final {
+  virtual void notify(std::shared_ptr<EventType> event) override {
     for (auto listener : this->listeners_) {
       // This implementation can cause problems on platforms with limmitied
       // threads, might need to implement job limiter and queue system.
       auto completion_future =
           std::async(std::launch::async,
-                     [](const EventListenerRawPtr<EventType> listener,
-                        std::shared_ptr<EventType> event) {
-                       listener->handleEvent(event);
-                     },
-                     listener, event);
+                     [](const HandleEventCallback<EventType> &listener,
+                        std::shared_ptr<EventType> event) { listener(event); },
+                     listener.second, event);
       jobs_handler_->addJob(std::move(completion_future));
     }
   }
