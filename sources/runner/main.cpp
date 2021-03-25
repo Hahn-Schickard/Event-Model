@@ -22,10 +22,12 @@ public:
   LotteryEventType getEventType() const { return event; }
 };
 
+void handleException(const exception &ex) { cerr << ex.what() << endl; }
+
 struct Lottery : public AsyncEventSource<LotteryEvent> {
   string winner_ = string();
 
-  Lottery() {
+  Lottery() : AsyncEventSource(bind(&handleException, placeholders::_1)) {
     cout << "~~~~~~~~~~~~ A New Lottery Has Started! ~~~~~~~~~~~~" << endl;
   }
 
@@ -170,7 +172,10 @@ int main() {
   auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
 
   nonsense_lottery->setWinner("Cheetah");
-  nonsense_lottery.reset();
-
+  try {
+    nonsense_lottery.reset(); // handle thrown exception
+  } catch (exception &ex) {
+    cerr << "Dtor exception: " << ex.what() << endl;
+  }
   return EXIT_SUCCESS;
 }
