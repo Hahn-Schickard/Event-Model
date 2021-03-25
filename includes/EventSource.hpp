@@ -7,7 +7,7 @@ namespace Event_Model {
 template <typename EventType>
 struct EventSource : EventSourceInterface<EventType> {
 protected:
-  virtual void notify(std::shared_ptr<EventType> event) override {
+  virtual void notify(EventPtr<EventType> event) override {
     for (auto listener : this->listeners_) {
       listener.second(event);
     }
