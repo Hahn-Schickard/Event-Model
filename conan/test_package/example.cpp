@@ -1,4 +1,5 @@
-#include "AsyncEventSource.hpp"
+#include "Event_Model/AsyncEventSource.hpp"
+#include "Event_Model/EventListenerInterface.hpp"
 
 #include <chrono>
 #include <functional>
@@ -56,13 +57,13 @@ private:
   }
 };
 
-class Player : public EventListener<LotteryEvent> {
+class Player : public EventListenerInterface<LotteryEvent> {
 protected:
   string name_;
 
 public:
   Player(shared_ptr<Lottery> lottery, string name)
-      : EventListener(lottery), name_(name) {
+      : EventListenerInterface(lottery), name_(name) {
     cout << name_ << " : I am going to win this one!" << endl;
   }
 

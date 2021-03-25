@@ -1,6 +1,5 @@
 [requires]
 gtest/1.10.0
-Stoppable/0.1.0@hahn-schickard/stable
 
 [generators]
 cmake_paths
