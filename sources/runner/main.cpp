@@ -172,10 +172,7 @@ int main() {
   auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
 
   nonsense_lottery->setWinner("Cheetah");
-  try {
-    nonsense_lottery.reset(); // handle thrown exception
-  } catch (exception &ex) {
-    cerr << "Dtor exception: " << ex.what() << endl;
-  }
+  nonsense_lottery.reset(); // handle thrown exception
+
   return EXIT_SUCCESS;
 }
