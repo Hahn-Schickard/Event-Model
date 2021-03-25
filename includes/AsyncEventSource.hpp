@@ -5,9 +5,9 @@
 
 #include "EventSourceInterface.hpp"
 
+#include <deque>
 #include <memory>
 #include <thread>
-#include <vector>
 
 namespace Event_Model {
 
@@ -42,15 +42,17 @@ protected:
 
 private:
   void clearHandlers() {
-    for (auto &event_handler : event_handlers_) {
-      if (event_handler.joinable()) {
-        event_handler.join();
+    for (auto event_handler = event_handlers_.begin();
+         event_handler < event_handlers_.end(); event_handler++) {
+      if (event_handler->joinable()) {
+        event_handler->join();
+        event_handlers_.erase(event_handler);
       }
     }
   }
 
   ExceptionHandler exception_handler_;
-  std::vector<std::thread> event_handlers_;
+  std::deque<std::thread> event_handlers_;
 };
 
 template <typename EventType>
