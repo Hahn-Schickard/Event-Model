@@ -12,9 +12,11 @@ class PackageConan(ConanFile):
     build_requires = "gtest/1.10.0"
     settings = "cppstd", "os", "compiler", "build_type", "arch"
     options = {"shared": [True, False],
-               "fPIC": [True, False]}
+               "fPIC": [True, False],
+               "Multithreading": [True, False]}
     default_options = {"shared": True,
-                       "fPIC": True}
+                       "fPIC": True,
+                       "Multithreading": True}
     default_user = "Hahn-Schickard"
     exports_sources = [
         "../cmake*",
@@ -49,6 +51,7 @@ class PackageConan(ConanFile):
             return self._cmake
         self._cmake = CMake(self)
         self._cmake.verbose = True
+        self._cmake.definitions["MULTITHREADING"] = self.options.Multithreading
         self._cmake.configure(build_dir=os.path.join(
             self.build_folder, "build"))
         return self._cmake
@@ -65,6 +68,9 @@ class PackageConan(ConanFile):
     def package_info(self):
         self.cpp_info.names["cmake_find_package"] = self.name
         self.cpp_info.names["cmake_find_package_multi"] = self.name
+        self.cpp_info.libs = tools.collect_libs(self)
+        if self.options.Multithreading:
+            self.cpp_info.defines.append("MULTITHREADED")
 
     def package_id(self):
         self.info.header_only()

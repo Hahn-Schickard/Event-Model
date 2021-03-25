@@ -6,10 +6,13 @@ set(VERBOSE_FILE_INCLUSION ON)
 include(${CMAKE_BINARY_DIR}/conanbuildinfo.cmake)
 conan_basic_setup()
 
+find_package(Threads)
+
 add_executable(example example.cpp)
 
 target_link_libraries(example PUBLIC 
                               ${CONAN_LIBS}
+                              Threads::Threads
 )
 
 set_target_properties(example PROPERTIES
