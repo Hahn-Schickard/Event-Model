@@ -10,21 +10,26 @@ namespace Event_Model {
 template <typename EventType>
 using HandleEventCallback = std::function<void(std::shared_ptr<EventType>)>;
 
+template <typename EventType> using EventPtr = std::shared_ptr<EventType>;
+
 template <typename EventType> struct EventSourceInterface {
 
   std::size_t attach(HandleEventCallback<EventType> &&listener_callback) {
     last_id++;
     auto location = last_id;
-    listeners_.emplace(location, move(listener_callback));
+    listeners_.emplace(location, listener_callback);
     return location;
   }
 
   void detach(std::size_t callback_id) {
-    listeners_.erase(listeners_.find(callback_id));
+    auto it = listeners_.find(callback_id);
+    if (it != listeners_.end()) {
+      listeners_.erase(it);
+    }
   }
 
 protected:
-  virtual void notify(std::shared_ptr<EventType> /*event*/) = 0;
+  virtual void notify(EventPtr<EventType> /*event*/) = 0;
 
   std::unordered_map<std::size_t, HandleEventCallback<EventType>> listeners_;
 
