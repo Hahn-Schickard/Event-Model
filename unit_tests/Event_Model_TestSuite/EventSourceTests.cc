@@ -32,7 +32,7 @@ TEST(EventSourceExceptionTests, canThrowInvalidArgument) {
   auto non_existant_table = shared_ptr<RegistrationTableMock>();
 
   EXPECT_THROW(make_shared<ConventionBooth>(non_existant_table),
-               std::invalid_argument);
+               EventSourceIsNotInstantiated);
 }
 
 TEST(EventSourceExceptionTests, canDetachFromDeadBroadcaster) {
