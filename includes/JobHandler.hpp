@@ -6,24 +6,49 @@
 #include "Stoppable.hpp"
 #include "Threadsafe_Containers/Queue.hpp"
 
-#include <queue>
+#include <chrono>
+#include <deque>
+#include <future>
 #include <thread>
 
 struct JobHandler : public Stoppable {
-  JobHandler() : Stoppable() {}
+  JobHandler(std::chrono::microseconds timeout = std::chrono::microseconds(10))
+      : Stoppable(), clear_timeout_(timeout) {}
 
   void add(std::thread &&job) { jobs_.push(std::move(job)); }
 
 private:
+  void tryCleanStates() {
+    for (auto state = states_.begin(); state < states_.end(); state++) {
+      auto status = state->wait_for(clear_timeout_);
+      if (status == std::future_status::ready) {
+        states_.erase(state);
+      }
+    }
+  }
+
   void tryClean() {
     if (auto job = jobs_.try_pop()) {
-      job->join();
+      auto state =
+          std::async([](std::unique_ptr<std::thread> _job) { _job->join(); },
+                     std::move(job));
+      auto status = state.wait_for(clear_timeout_);
+      if (status != std::future_status::ready) {
+        states_.push_back(std::move(state));
+      }
     }
+    tryCleanStates();
   }
 
   void clean() {
     while (!jobs_.empty()) {
       tryClean();
+    }
+
+    for (auto state = states_.begin(); state < states_.end(); state++) {
+      state->get(); // this will block until job is completed which has the
+                    // potential to never happen
+      states_.erase(state);
     }
   }
 
@@ -34,7 +59,9 @@ private:
     clean();
   }
 
+  std::chrono::microseconds clear_timeout_;
   Threadsafe::Queue<std::thread> jobs_;
+  std::deque<std::future<void>> states_;
 };
 
 #endif
