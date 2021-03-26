@@ -1,6 +1,8 @@
 #ifndef __JOBS_HANDLER_HPP
 #define __JOBS_HANDLER_HPP
 
+#ifdef MULTITHREADED
+
 #include "Stoppable.hpp"
 #include "Threadsafe_Containers/Queue.hpp"
 
@@ -34,5 +36,7 @@ private:
 
   Threadsafe::Queue<std::thread> jobs_;
 };
+
+#endif
 
 #endif //__JOBS_HANDLER_HPP
