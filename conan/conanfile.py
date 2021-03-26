@@ -9,10 +9,6 @@ class PackageConan(ConanFile):
     license = "Apache 2.0"
     description = "Provides a generic, header only event consumer-producer pattern implementation"
     topics = ("pattern", "event model", "consumer-producer", "cpp17")
-    requires = [
-        "Stoppable/0.1.0@hahn-schickard/stable",
-        "Threadsafe_Containers/0.2.2@hahn-schickard/stable"
-    ]
     build_requires = "gtest/1.10.0"
     settings = "cppstd", "os", "compiler", "build_type", "arch"
     options = {"shared": [True, False],
@@ -40,6 +36,11 @@ class PackageConan(ConanFile):
     def _source_subfolder(self):
         current_file_loc = os.path.dirname(os.path.realpath(__file__))
         return os.path.join(current_file_loc, "..")
+
+    def requirements(self):
+        if self.options.Multithreading:
+            self.requires("Stoppable/0.1.0@hahn-schickard/stable"),
+            self.requires("Threadsafe_Containers/0.2.2@hahn-schickard/stable")
 
     def set_name(self):
         content = load(os.path.join(self._source_subfolder, "CMakeLists.txt"))
