@@ -30,7 +30,8 @@ private:
   void tryClean() {
     if (auto job = jobs_.try_pop()) {
       auto state =
-          std::async([](std::unique_ptr<std::thread> _job) { _job->join(); },
+          std::async(std::launch::deferred,
+                     [](std::unique_ptr<std::thread> _job) { _job->join(); },
                      std::move(job));
       auto status = state.wait_for(clear_timeout_);
       if (status != std::future_status::ready) {
