@@ -48,7 +48,8 @@ private:
 
     for (auto state = states_.begin(); state < states_.end(); state++) {
       state->get(); // this will block until job is completed which has the
-                    // potential to never happen
+                    // potential to never happen, however std::future has no
+                    // mechanism to cancel an async call
       states_.erase(state);
     }
   }
