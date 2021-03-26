@@ -1,3 +1,25 @@
+## [0.2.0] - Unreleased
+### Changed
+ - include path to resolve potential header inclusion conflicts
+ - EventListeners to throw EventSourceIsNotInstantiated instead of std::invalid_argument
+ - EventSourceInterface attach call to use a callback instead of EventListener pointer and return an id for the attached callback
+ - EventListeners to bind handleEvent() method to a callback and attach it instead of this pointer
+ - EventSourceInterface detatch method to use a callback id instead of this pointer
+
+### Removed
+ - Event_Model.hpp
+
+### Added 
+ - EventSourceInterface.hpp to manage Listeners
+ - EventListenerInterface.hpp to automatically attach to a given EventSource on construction
+ - EventSource.hpp to notify attached listeners one after another
+ - AsyncEventSource.hpp to notify attached listeners in async manner (each handleEvent call is run in a seperate thread)
+ - JobHandler.hpp to handle thread cleanup
+ - CMake option to build without Multithreading being enabled
+ - Example main.cpp to showcase the usage
+ - Valgrind usage to check for memory leaks
+ - AsyncEventSourceTests.cc to test async notify calls for event calls and thrown exceptions
+
 ## [0.1.0] - 2020.09.29
 ### Added 
  - Event_Model declaration
