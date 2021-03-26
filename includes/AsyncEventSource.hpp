@@ -30,7 +30,6 @@ struct AsyncEventSource : EventSourceInterface<EventType> {
 protected:
   virtual void notify(EventPtr<EventType> event) override {
     for (auto listener : this->listeners_) {
-      // Resolve callback before passing it to async ctor
       HandleEventCallback<EventType> handleEvent = listener.second;
 
       auto event_handler = std::thread(
