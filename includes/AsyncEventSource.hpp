@@ -4,6 +4,7 @@
 #ifdef MULTITHREADED
 
 #include "EventSourceInterface.hpp"
+#include "JobHandler.hpp"
 
 #include <deque>
 #include <memory>
@@ -15,13 +16,19 @@ template <typename EventType>
 struct AsyncEventSource : EventSourceInterface<EventType> {
   using ExceptionHandler = std::function<void(const std::exception &)>;
 
-  AsyncEventSource(ExceptionHandler handler) : exception_handler_(handler) {}
+  AsyncEventSource(ExceptionHandler handler)
+      : exception_handler_(handler),
+        job_handler_thread_(
+            std::thread([](Stoppable *_stoppable) { _stoppable->start(); },
+                        &job_handler_)) {}
 
-  ~AsyncEventSource() { clearHandlers(); }
+  ~AsyncEventSource() {
+    job_handler_.stop();
+    job_handler_thread_.join();
+  }
 
 protected:
   virtual void notify(EventPtr<EventType> event) override {
-    clearHandlers();
     for (auto listener : this->listeners_) {
       // Resolve callback before passing it to async ctor
       HandleEventCallback<EventType> handleEvent = listener.second;
@@ -36,23 +43,14 @@ protected:
           },
           exception_handler_, event);
 
-      event_handlers_.push_back(std::move(event_handler));
+      job_handler_.add(std::move(event_handler));
     }
   }
 
 private:
-  void clearHandlers() {
-    for (auto event_handler = event_handlers_.begin();
-         event_handler < event_handlers_.end(); event_handler++) {
-      if (event_handler->joinable()) {
-        event_handler->join();
-        event_handlers_.erase(event_handler);
-      }
-    }
-  }
-
   ExceptionHandler exception_handler_;
-  std::deque<std::thread> event_handlers_;
+  JobHandler job_handler_ = JobHandler();
+  std::thread job_handler_thread_;
 };
 
 template <typename EventType>
