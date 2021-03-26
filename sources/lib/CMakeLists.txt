@@ -14,6 +14,8 @@ if(MULTITHREADING)
     message(STATUS "Enabling multithread asnyc event source!")
     target_compile_definitions(${THIS} INTERFACE MULTITHREADED)
     target_link_libraries(${THIS} INTERFACE
+                                  Stoppable::Stoppable
+                                  Threadsafe_Containers::Threadsafe_Containers
                                   Threads::Threads
     )
 endif()
