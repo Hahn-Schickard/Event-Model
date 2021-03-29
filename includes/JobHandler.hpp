@@ -29,10 +29,17 @@ private:
 
   void tryClean() {
     if (auto job = jobs_.try_pop()) {
-      auto state =
-          std::async(std::launch::deferred,
-                     [](std::unique_ptr<std::thread> _job) { _job->join(); },
-                     std::move(job));
+      auto state = std::async(
+          std::launch::async, // this lauches a seperate thread to wait for
+                              // initial thread to join, not the most memory
+                              // efficient implementation, but I have no other
+                              // solution in C++17 since there is no
+                              // std::future::get_for(std::chrono::duration). It
+                              // might be possible to implement such behaviour
+                              // with coroutines in C++20, when it becomes
+                              // available.
+          [](std::unique_ptr<std::thread> _job) { _job->join(); },
+          std::move(job));
       auto status = state.wait_for(clear_timeout_);
       if (status != std::future_status::ready) {
         states_.push_back(std::move(state));
