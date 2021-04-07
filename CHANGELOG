@@ -1,4 +1,4 @@
-## [0.2.0] - Unreleased
+## [0.2.0] - 2021.04.01
 ### Changed
  - include path to resolve potential header inclusion conflicts
  - EventListeners to throw EventSourceIsNotInstantiated instead of std::invalid_argument
