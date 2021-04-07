@@ -101,6 +101,22 @@ TEST_F(AsyncEventSourceTests, canNotifyAListener) {
   }
 }
 
+TEST_F(AsyncEventSourceTests, notifiesOnlyLivingListiner) {
+  try {
+    auto freiburg_booth = make_shared<EventListenerMock>(vestibule);
+    auto pozdam_booth = make_shared<EventListenerMock>(vestibule, false);
+
+    EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_)).Times(1);
+    EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(0);
+    EXPECT_CALL(*exception_handler, handle(::testing::_)).Times(0);
+
+    pozdam_booth.reset();
+    vestibule->registerPerson("Steve");
+  } catch (exception &ex) {
+    FAIL() << "Cought unhandeled exception. Exception: " << ex.what() << endl;
+  }
+}
+
 TEST_F(AsyncEventSourceTests, canNotify2Listeners) {
   try {
     auto freiburg_booth = make_shared<EventListenerMock>(vestibule);
