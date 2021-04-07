@@ -14,10 +14,8 @@ namespace Event_Model {
 
 template <typename EventType>
 struct AsyncEventSource : EventSourceInterface<EventType> {
-  using ExceptionHandler = std::function<void(const std::exception &)>;
-
-  AsyncEventSource(ExceptionHandler handler)
-      : exception_handler_(handler),
+  AsyncEventSource(JobHandler::ExceptionHandler handler)
+      : job_handler_(JobHandler(handler)),
         job_handler_thread_(
             std::thread([](Stoppable *_stoppable) { _stoppable->start(); },
                         &job_handler_)) {}
@@ -33,26 +31,21 @@ protected:
       std::weak_ptr<HandleEventCallback<EventType>> handleEventPtr =
           listener.second;
 
-      auto event_handler = std::thread(
-          [handleEventPtr](ExceptionHandler _handler,
-                           EventPtr<EventType> _event) {
-            try {
-              if (auto callback = handleEventPtr.lock()) {
-                (*callback)(_event);
-              }
-            } catch (std::exception &ex) {
-              _handler(std::move(ex));
-            }
-          },
-          exception_handler_, event);
+      auto completion_future =
+          std::async(std::launch::async,
+                     [handleEventPtr](EventPtr<EventType> _event) {
+                       if (auto callback = handleEventPtr.lock()) {
+                         (*callback)(_event);
+                       }
+                     },
+                     event);
 
-      job_handler_.add(std::move(event_handler));
+      job_handler_.add(std::move(completion_future));
     }
   }
 
 private:
-  ExceptionHandler exception_handler_;
-  JobHandler job_handler_ = JobHandler();
+  JobHandler job_handler_;
   std::thread job_handler_thread_;
 };
 

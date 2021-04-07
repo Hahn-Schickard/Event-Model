@@ -4,73 +4,72 @@
 #ifdef MULTITHREADED
 
 #include "Stoppable.hpp"
-#include "Threadsafe_Containers/Queue.hpp"
 
 #include <chrono>
 #include <deque>
 #include <future>
-#include <thread>
+#include <mutex>
 
 struct JobHandler : public Stoppable {
-  JobHandler(std::chrono::microseconds timeout = std::chrono::microseconds(10))
-      : Stoppable(), clear_timeout_(timeout) {}
+  using ExceptionHandler = std::function<void(const std::exception &)>;
 
-  void add(std::thread &&job) { jobs_.push(std::move(job)); }
+  JobHandler(ExceptionHandler handler,
+             std::chrono::microseconds timeout = std::chrono::microseconds(10))
+      : Stoppable(), handler_(handler), clear_timeout_(timeout) {}
 
-private:
-  void tryCleanStates() {
-    for (auto state = states_.begin(); state < states_.end(); state++) {
-      auto status = state->wait_for(clear_timeout_);
-      if (status == std::future_status::ready) {
-        states_.erase(state);
-      }
-    }
+  void add(std::future<void> &&job) {
+    std::lock_guard expansion_lock(
+        jobs_mutex_); // lock it so cleaner does not un erase something
+    jobs_.push_back(std::move(job));
   }
 
+private:
   void tryClean() {
-    if (auto job = jobs_.try_pop()) {
-      auto state = std::async(
-          std::launch::async, // this lauches a seperate thread to wait for
-                              // initial thread to join, not the most memory
-                              // efficient implementation, but I have no other
-                              // solution in C++17 since there is no
-                              // std::future::get_for(std::chrono::duration). It
-                              // might be possible to implement such behaviour
-                              // with coroutines in C++20, when it becomes
-                              // available.
-          [](std::unique_ptr<std::thread> _job) { _job->join(); },
-          std::move(job));
-      auto status = state.wait_for(clear_timeout_);
-      if (status != std::future_status::ready) {
-        states_.push_back(std::move(state));
+    for (auto it = jobs_.begin(); it < jobs_.end(); it++) {
+      auto status = it->wait_for(clear_timeout_);
+      if (status == std::future_status::ready) {
+        std::lock_guard deletion_lock(
+            jobs_mutex_); // lock it so notify, does not expand vector size,
+        // moving the end iterator position
+        try {
+          it->get(); // cleanup the allocated memory
+        } catch (std::exception &ex) {
+          handler_(std::move(ex));
+        }
+        jobs_.erase(it);
       }
     }
-    tryCleanStates();
   }
 
   void clean() {
-    while (!jobs_.empty()) {
-      tryClean();
-    }
-
-    for (auto state = states_.begin(); state < states_.end(); state++) {
-      state->get(); // this will block until job is completed which has the
-                    // potential to never happen, however std::future has no
-                    // mechanism to cancel an async call
-      states_.erase(state);
+    for (auto it = jobs_.begin(); it < jobs_.end(); it++) {
+      try {
+        it->get(); // this will block until job is completed, might need to
+                   // add cancelation flag to EventListener's handleEvent
+                   // method as well
+      } catch (std::exception &ex) {
+        handler_(std::move(ex));
+      }
+      jobs_.erase(it);
     }
   }
 
   virtual void run() override {
     while (!stopRequested()) {
-      tryClean();
+      // maybe wait for a conditional_variable?
+      if (jobs_.empty()) {
+        std::this_thread::sleep_for(clear_timeout_);
+      } else {
+        tryClean();
+      }
     }
     clean();
   }
 
+  ExceptionHandler handler_;
   std::chrono::microseconds clear_timeout_;
-  Threadsafe::Queue<std::thread> jobs_;
-  std::deque<std::future<void>> states_;
+  std::deque<std::future<void>> jobs_;
+  std::mutex jobs_mutex_;
 };
 
 #endif
