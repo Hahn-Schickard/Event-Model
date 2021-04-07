@@ -1,3 +1,22 @@
+## [0.2.1] - 2021.04.07
+### Removed
+ - coverage analysis for unit_tests
+ - coverage analysis for runner
+ - Threadsafe_Containers dependancy 
+ 
+### Changed 
+ - EventSourceInterface to store shared_ptr<HandleEventCallback<EventType>> instead of <HandleEventCallback<EventType>
+ - EventListeners to attach a shared_ptr<HandleEventCallback<EventType>>
+ - AsyncEventSource to pass a weak_ptr<HandleEventCallback<EventType>> to std::async
+ - JobsHandler to handle std::future instead of std::thread
+ - README.md to host example usage and link to conan wiki article
+ - Doxyfile to add basic_usage.md 
+ - AsyncEventSourceTests to stop premature EventListener destruction
+ - main.md to contain correct proejct description
+
+### Added
+ - basic_usage.md to explain basic example
+
 ## [0.2.0] - 2021.04.01
 ### Changed
  - include path to resolve potential header inclusion conflicts
