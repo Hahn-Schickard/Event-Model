@@ -29,11 +29,12 @@ protected:
   virtual void notify(EventPtr<EventType> event) override {
     for (auto listener : this->listeners_) {
       std::weak_ptr<HandleEventCallback<EventType>> handleEventPtr =
-          listener.second;
+          listener.second; // acquire as a weak_ptr
 
       auto completion_future =
           std::async(std::launch::async,
                      [handleEventPtr](EventPtr<EventType> _event) {
+                       // check if listener is still alive
                        if (auto callback = handleEventPtr.lock()) {
                          (*callback)(_event);
                        }
