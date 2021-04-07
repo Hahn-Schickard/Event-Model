@@ -25,8 +25,7 @@ option(MULTITHREADING "Enables use of AsyncEventSource class. Links against loca
 
 if(MULTITHREADING)
         list(APPEND DEPENDENCIES_LIST 
-                    Stoppable
-                    Threadsafe_Containers    
+                    Stoppable   
                     Threads
         )
 endif()
