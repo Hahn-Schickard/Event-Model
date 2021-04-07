@@ -4,7 +4,6 @@
 
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
-#include <iostream>
 #include <memory>
 
 using namespace std;
@@ -43,7 +42,6 @@ struct Vestibule : AsyncEventSource<PersonEvent> {
 };
 
 class EventListenerMock : EventListenerInterface<PersonEvent> {
-
 public:
   EventListenerMock(shared_ptr<Vestibule> event_source)
       : EventListenerInterface(event_source) {}

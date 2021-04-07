@@ -9,7 +9,7 @@ struct EventSource : EventSourceInterface<EventType> {
 protected:
   virtual void notify(EventPtr<EventType> event) override {
     for (auto listener : this->listeners_) {
-      listener.second(event);
+      (*listener.second)(event);
     }
   }
 };

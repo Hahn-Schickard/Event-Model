@@ -30,12 +30,16 @@ struct AsyncEventSource : EventSourceInterface<EventType> {
 protected:
   virtual void notify(EventPtr<EventType> event) override {
     for (auto listener : this->listeners_) {
-      HandleEventCallback<EventType> handleEvent = listener.second;
+      std::weak_ptr<HandleEventCallback<EventType>> handleEventPtr =
+          listener.second;
 
       auto event_handler = std::thread(
-          [handleEvent](ExceptionHandler _handler, EventPtr<EventType> _event) {
+          [handleEventPtr](ExceptionHandler _handler,
+                           EventPtr<EventType> _event) {
             try {
-              handleEvent(_event);
+              if (auto callback = handleEventPtr.lock()) {
+                (*callback)(_event);
+              }
             } catch (std::exception &ex) {
               _handler(std::move(ex));
             }
