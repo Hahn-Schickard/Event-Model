@@ -1,3 +1,5 @@
 /usr/*
 *.conan/*
 */Example/*
+*/sources/runner/*
+*/unit_tests/* 
