@@ -98,9 +98,8 @@ protected:
     for (auto listener : this->listeners_) {
       listeners_mutex_.lock();
       auto callback = listener.second;
-      listeners_mutex_.unlock();
-
       callback->setInUse();
+      listeners_mutex_.unlock();
 
       auto completion_future = std::async(
           std::launch::async,
