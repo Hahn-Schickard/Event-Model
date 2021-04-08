@@ -110,8 +110,8 @@ TEST_F(AsyncEventSourceTests, notifiesOnlyLivingListiner) {
     EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(0);
     EXPECT_CALL(*exception_handler, handle(::testing::_)).Times(0);
 
-    pozdam_booth.reset();
     vestibule->registerPerson("Steve");
+    pozdam_booth.reset();
   } catch (exception &ex) {
     FAIL() << "Cought unhandeled exception. Exception: " << ex.what() << endl;
   }
