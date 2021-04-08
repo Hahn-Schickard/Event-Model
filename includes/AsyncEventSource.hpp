@@ -95,20 +95,28 @@ public:
 
 protected:
   virtual void notify(EventPtr<EventType> event) override {
-    for (auto listener : this->listeners_) {
+    bool exit_loop = false;
+    auto it = listeners_.begin();
+    do {
       listeners_mutex_.lock();
-      auto callback = listener.second;
-      callback->setInUse();
-      listeners_mutex_.unlock();
+      if (it != listeners_.end()) {
+        auto callback = it->second;
+        callback->setInUse();
+        it++;
+        listeners_mutex_.unlock();
 
-      auto completion_future = std::async(
-          std::launch::async,
-          [](ThreadSafeCallbackPtr<EventType> _callback,
-             EventPtr<EventType> _event) { _callback->execute(_event); },
-          callback, event);
+        auto completion_future = std::async(
+            std::launch::async,
+            [](ThreadSafeCallbackPtr<EventType> _callback,
+               EventPtr<EventType> _event) { _callback->execute(_event); },
+            callback, event);
 
-      job_handler_.add(std::move(completion_future));
-    }
+        job_handler_.add(std::move(completion_future));
+      } else {
+        listeners_mutex_.unlock();
+        exit_loop = true;
+      }
+    } while (!exit_loop);
   }
 
 private:

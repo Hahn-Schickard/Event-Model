@@ -25,7 +25,7 @@ struct EventSource : EventSourceInterface<EventType> {
 
 protected:
   virtual void notify(EventPtr<EventType> event) override {
-    for (auto listener : this->listeners_) {
+    for (auto listener : listeners_) {
       listener.second(event);
     }
   }
