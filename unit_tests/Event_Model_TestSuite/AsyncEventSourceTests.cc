@@ -45,27 +45,9 @@ struct Vestibule : AsyncEventSource<PersonEvent> {
 };
 
 class EventListenerMock : EventListenerInterface<PersonEvent> {
-  bool cleared_;
-  mutex clear_mutex_;
-  condition_variable clear_condition_;
-
 public:
-  EventListenerMock(shared_ptr<Vestibule> event_source, bool wait_clear = true)
-      : EventListenerInterface(event_source), cleared_(!wait_clear) {
-    if (wait_clear) {
-      ON_CALL(*this, handleEvent)
-          .WillByDefault([this](shared_ptr<PersonEvent> /*event*/) {
-            unique_lock event_lock(clear_mutex_);
-            cleared_ = true;
-            clear_condition_.notify_all();
-          });
-    }
-  }
-
-  ~EventListenerMock() {
-    unique_lock dtor_lock(clear_mutex_);
-    clear_condition_.wait(dtor_lock, [this]() { return cleared_; });
-  }
+  EventListenerMock(shared_ptr<Vestibule> event_source)
+      : EventListenerInterface(event_source) {}
 
   MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent>), (override));
 };
@@ -104,14 +86,17 @@ TEST_F(AsyncEventSourceTests, canNotifyAListener) {
 TEST_F(AsyncEventSourceTests, notifiesOnlyLivingListiner) {
   try {
     auto freiburg_booth = make_shared<EventListenerMock>(vestibule);
-    auto pozdam_booth = make_shared<EventListenerMock>(vestibule, false);
+    auto pozdam_booth = make_shared<EventListenerMock>(vestibule);
 
-    EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_)).Times(1);
+    EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_))
+        .WillOnce(
+            [](shared_ptr<PersonEvent>) { this_thread::sleep_for(10ms); });
     EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(0);
     EXPECT_CALL(*exception_handler, handle(::testing::_)).Times(0);
 
-    vestibule->registerPerson("Steve");
     pozdam_booth.reset();
+    vestibule->registerPerson("Steve");
+    vestibule.reset();
   } catch (exception &ex) {
     FAIL() << "Cought unhandeled exception. Exception: " << ex.what() << endl;
   }

@@ -1,5 +1,6 @@
 #include "EventListenerInterface.hpp"
 #include "EventModelTestsShared.hpp"
+#include "EventSource.hpp"
 
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
@@ -8,7 +9,7 @@
 using namespace std;
 using namespace Event_Model;
 
-class RegistrationTableMock : public EventSourceInterface<PersonEvent> {
+class RegistrationTableMock : public EventSource<PersonEvent> {
 public:
   MOCK_METHOD(void, notify, (std::shared_ptr<PersonEvent>), (override));
 };
