@@ -9,6 +9,13 @@ struct EventSourceIsNotInstantiated : std::runtime_error {
       : runtime_error("Event source is not instantiated.") {}
 };
 
+struct CalledBaseHandleEventImplementation : std::runtime_error {
+  CalledBaseHandleEventImplementation()
+      : runtime_error("No real handleEvent() could be found, thus base "
+                      "EventListenerInterface::handleEvent() implementation "
+                      "was called instead.") {}
+};
+
 template <typename EventType> struct EventListenerInterface {
   EventListenerInterface(EventSourceInterfacePtr<EventType> source)
       : broadcaster_(source) {
@@ -28,7 +35,9 @@ template <typename EventType> struct EventListenerInterface {
   }
 
 protected:
-  virtual void handleEvent(std::shared_ptr<EventType> /*event*/) = 0;
+  virtual void handleEvent(std::shared_ptr<EventType> /*event*/) {
+    throw CalledBaseHandleEventImplementation();
+  }
 
 private:
   EventSourceInterfacePtr<EventType> broadcaster_;
