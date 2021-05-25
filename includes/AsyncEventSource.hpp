@@ -5,60 +5,65 @@
 
 #include "EventSourceInterface.hpp"
 #include "JobHandler.hpp"
+#include "List.hpp"
 
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
 #include <thread>
-#include <unordered_map>
 
 namespace Event_Model {
 
-template <typename EventType>
-struct AsyncEventSource : EventSourceInterface<EventType> {
-private:
-  template <typename Type> struct ThreadSafeCallback {
-    ThreadSafeCallback(HandleEventCallback<Type> &&callback)
-        : callback_(std::move(callback)) {}
 
-    void execute(std::shared_ptr<Type> argument) {
-      std::unique_lock execution_lock(callback_mutex_);
-      callback_(argument);
-      {
-        std::unique_lock set_in_use_lock(in_use_mutex_);
-        in_use_ = false;
-      }
-      execute_condition_.notify_all();
-    }
+template <typename Type> struct ThreadSafeCallback {
+  ThreadSafeCallback(HandleEventCallback<Type> &&callback)
+      : callback_(std::move(callback)) {}
 
-    void setInUse() {
+  void execute(std::shared_ptr<Type> argument) {
+    std::unique_lock execution_lock(callback_mutex_);
+    callback_(argument);
+    {
       std::unique_lock set_in_use_lock(in_use_mutex_);
-      in_use_ = true;
+      in_use_ = false;
     }
+    execute_condition_.notify_all();
+  }
 
-    bool isInUse() {
-      std::shared_lock in_use_check_lock(in_use_mutex_);
-      return in_use_;
-    }
+  void setInUse() {
+    std::unique_lock set_in_use_lock(in_use_mutex_);
+    in_use_ = true;
+  }
 
-    bool isNotInUse() { return !isInUse(); }
+  bool isInUse() {
+    std::shared_lock in_use_check_lock(in_use_mutex_);
+    return in_use_;
+  }
 
-    void waitForExecution() {
-      std::unique_lock execution_lock(callback_mutex_);
-      execute_condition_.wait(execution_lock, [this] { return isNotInUse(); });
-    }
+  bool isNotInUse() { return !isInUse(); }
 
-  private:
-    HandleEventCallback<Type> callback_;
-    std::mutex callback_mutex_;
-    std::shared_mutex in_use_mutex_;
-    std::condition_variable execute_condition_;
-    bool in_use_ = false;
-  };
-  template <typename Type>
-  using ThreadSafeCallbackPtr = std::shared_ptr<ThreadSafeCallback<Type>>;
+  void waitForExecution() {
+    std::unique_lock execution_lock(callback_mutex_);
+    execute_condition_.wait(execution_lock, [this] { return isNotInUse(); });
+  }
 
+private:
+  HandleEventCallback<Type> callback_;
+  std::mutex callback_mutex_;
+  std::shared_mutex in_use_mutex_;
+  std::condition_variable execute_condition_;
+  bool in_use_ = false;
+};
+
+
+template <typename EventType>
+struct AsyncEventSource : EventSourceInterface<
+  EventType,
+  typename Threadsafe::List<ThreadSafeCallback<EventType>>::iterator>
+{
 public:
+  using Handle =
+    typename Threadsafe::List<ThreadSafeCallback<EventType>>::iterator;
+
   AsyncEventSource(JobHandler::ExceptionHandler handler)
       : job_handler_(JobHandler(handler)),
         job_handler_thread_(
@@ -70,61 +75,44 @@ public:
     job_handler_thread_.join();
   }
 
-  virtual std::size_t
-  attach(HandleEventCallback<EventType> &&listener_callback) override {
-    last_id++;
-    auto location = last_id;
-    auto threadsafe_callback = std::make_shared<ThreadSafeCallback<EventType>>(
-        std::move(listener_callback));
-    listeners_.emplace(location, threadsafe_callback);
-    return location;
+  virtual Handle attach(
+    HandleEventCallback<EventType> && listener_callback) override
+  {
+    return listeners_.emplace_front(std::move(listener_callback));
   }
 
-  virtual void detach(std::size_t callback_id) override {
-    auto it = listeners_.find(callback_id);
-    if (it != listeners_.end()) {
-      auto callback = it->second;
-      listeners_mutex_.lock();
-      listeners_.erase(it);
-      listeners_mutex_.unlock();
-      if (callback->isInUse()) {
-        callback->waitForExecution();
-      }
-    }
+  virtual void detach(Handle && handle) override {
+    listeners_.erase(std::move(handle),true);
   }
 
 protected:
   virtual void notify(EventPtr<EventType> event) override {
-    bool exit_loop = false;
-    auto it = listeners_.begin();
-    do {
-      listeners_mutex_.lock();
-      if (it != listeners_.end()) {
-        auto callback = it->second;
-        callback->setInUse();
-        it++;
-        listeners_mutex_.unlock();
+    for (Handle i = listeners_.begin(); i != listeners_.end(); ++i) {
+      /*
+        We cannot use a range for loop, because we need to pass the actual i
+        on to prevent premature termination of a concurrent detach.
+      */
 
-        auto completion_future = std::async(
-            std::launch::async,
-            [](ThreadSafeCallbackPtr<EventType> _callback,
-               EventPtr<EventType> _event) { _callback->execute(_event); },
-            callback, event);
-
-        job_handler_.add(std::move(completion_future));
-      } else {
-        listeners_mutex_.unlock();
-        exit_loop = true;
-      }
-    } while (!exit_loop);
+      auto completion_future = std::async(
+        std::launch::async,
+        [](Handle handle, EventPtr<EventType> _event)
+          {
+            /*
+              By virtue of handle, *i is kept alive until the callback
+              terminates. Hence a concurrent detach waits at least as long and
+              can thus be used in the callback's resources' destructor.
+            */
+            handle->execute(_event);
+          },
+        i, event);
+      job_handler_.add(std::move(completion_future));
+    }
   }
 
 private:
   JobHandler job_handler_;
   std::thread job_handler_thread_;
-  std::mutex listeners_mutex_;
-  std::unordered_map<std::size_t, ThreadSafeCallbackPtr<EventType>> listeners_;
-  std::size_t last_id = 0;
+  Threadsafe::List<ThreadSafeCallback<EventType>> listeners_;
 };
 
 template <typename EventType>

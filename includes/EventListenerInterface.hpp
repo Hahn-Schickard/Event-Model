@@ -16,8 +16,9 @@ struct CalledBaseHandleEventImplementation : std::runtime_error {
                       "was called instead.") {}
 };
 
-template <typename EventType> struct EventListenerInterface {
-  EventListenerInterface(EventSourceInterfacePtr<EventType> source)
+template <typename EventType, typename Handle>
+struct EventListenerInterface {
+  EventListenerInterface(EventSourceInterfacePtr<EventType,Handle> source)
       : broadcaster_(source) {
     if (auto event_source = broadcaster_.lock()) {
       auto callback = std::bind(&EventListenerInterface::handleEvent, this,
@@ -30,7 +31,7 @@ template <typename EventType> struct EventListenerInterface {
 
   ~EventListenerInterface() {
     if (auto event_source = broadcaster_.lock()) {
-      event_source->detach(callback_id_);
+      event_source->detach(std::move(callback_id_));
     }
   }
 
@@ -40,8 +41,8 @@ protected:
   }
 
 private:
-  EventSourceInterfacePtr<EventType> broadcaster_;
-  std::size_t callback_id_;
+  EventSourceInterfacePtr<EventType, Handle> broadcaster_;
+  Handle callback_id_;
 };
 } // namespace Event_Model
 
