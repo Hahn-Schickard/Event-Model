@@ -9,40 +9,36 @@ struct EventSourceIsNotInstantiated : std::runtime_error {
       : runtime_error("Event source is not instantiated.") {}
 };
 
-struct CalledBaseHandleEventImplementation : std::runtime_error {
-  CalledBaseHandleEventImplementation()
-      : runtime_error("No real handleEvent() could be found, thus base "
-                      "EventListenerInterface::handleEvent() implementation "
-                      "was called instead.") {}
-};
-
 template <typename EventType, typename Handle>
 struct EventListenerInterface {
-  EventListenerInterface(EventSourceInterfacePtr<EventType,Handle> source)
-      : broadcaster_(source) {
+  EventListenerInterface() = delete;
+
+  template<class ... Args>
+  EventListenerInterface(
+      EventSourceInterfacePtr<EventType,Handle> source,
+      Args && ... callback_constructor_args)
+    : broadcaster_(source),
+      callback(std::forward<Args>(callback_constructor_args) ...)
+  {
     if (auto event_source = broadcaster_.lock()) {
-      auto callback = std::bind(&EventListenerInterface::handleEvent, this,
-                                std::placeholders::_1);
-      callback_id_ = event_source->attach(std::move(callback));
+      callback_id_ = event_source->attach(
+        HandleEventCallback<EventType>(callback));
     } else {
       throw EventSourceIsNotInstantiated();
     }
   }
 
+protected:
   ~EventListenerInterface() {
     if (auto event_source = broadcaster_.lock()) {
       event_source->detach(std::move(callback_id_));
     }
   }
 
-protected:
-  virtual void handleEvent(std::shared_ptr<EventType> /*event*/) {
-    throw CalledBaseHandleEventImplementation();
-  }
-
 private:
   EventSourceInterfacePtr<EventType, Handle> broadcaster_;
   Handle callback_id_;
+  HandleEventCallback<EventType> callback;
 };
 } // namespace Event_Model
 

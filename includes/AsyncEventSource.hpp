@@ -16,6 +16,8 @@ namespace Event_Model {
 
 
 template <typename Type> struct ThreadSafeCallback {
+  ThreadSafeCallback() = delete;
+
   ThreadSafeCallback(HandleEventCallback<Type> &&callback)
       : callback_(std::move(callback)) {}
 
@@ -70,7 +72,7 @@ public:
             std::thread([](Stoppable *_stoppable) { _stoppable->start(); },
                         &job_handler_)) {}
 
-  ~AsyncEventSource() {
+  virtual ~AsyncEventSource() {
     job_handler_.stop();
     job_handler_thread_.join();
   }
@@ -102,7 +104,7 @@ protected:
               terminates. Hence a concurrent detach waits at least as long and
               can thus be used in the callback's resources' destructor.
             */
-            handle->execute(_event);
+           handle->execute(_event);
           },
         i, event);
       job_handler_.add(std::move(completion_future));
