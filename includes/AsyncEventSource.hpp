@@ -21,39 +21,18 @@ template <typename Type> struct ThreadSafeCallback {
   ThreadSafeCallback(HandleEventCallback<Type> &&callback)
       : callback_(std::move(callback)) {}
 
+  void prepare_execute() {
+    callback_mutex_.lock();
+  }
+
   void execute(std::shared_ptr<Type> argument) {
-    std::unique_lock execution_lock(callback_mutex_);
     callback_(argument);
-    {
-      std::unique_lock set_in_use_lock(in_use_mutex_);
-      in_use_ = false;
-    }
-    execute_condition_.notify_all();
-  }
-
-  void setInUse() {
-    std::unique_lock set_in_use_lock(in_use_mutex_);
-    in_use_ = true;
-  }
-
-  bool isInUse() {
-    std::shared_lock in_use_check_lock(in_use_mutex_);
-    return in_use_;
-  }
-
-  bool isNotInUse() { return !isInUse(); }
-
-  void waitForExecution() {
-    std::unique_lock execution_lock(callback_mutex_);
-    execute_condition_.wait(execution_lock, [this] { return isNotInUse(); });
+    callback_mutex_.unlock();
   }
 
 private:
   HandleEventCallback<Type> callback_;
   std::mutex callback_mutex_;
-  std::shared_mutex in_use_mutex_;
-  std::condition_variable execute_condition_;
-  bool in_use_ = false;
 };
 
 
@@ -95,6 +74,8 @@ protected:
         on to prevent premature termination of a concurrent detach.
       */
 
+      i->prepare_execute();
+
       auto completion_future = std::async(
         std::launch::async,
         [](Handle handle, EventPtr<EventType> _event)
@@ -105,6 +86,7 @@ protected:
               can thus be used in the callback's resources' destructor.
             */
            handle->execute(_event);
+           handle.reset();
           },
         i, event);
       job_handler_.add(std::move(completion_future));
