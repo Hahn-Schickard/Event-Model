@@ -21,18 +21,23 @@ template <typename Type> struct ThreadSafeCallback {
   ThreadSafeCallback(HandleEventCallback<Type> &&callback)
       : callback_(std::move(callback)) {}
 
-  void prepare_execute() {
-    callback_mutex_.lock();
-  }
-
-  void execute(std::shared_ptr<Type> argument) {
+  void execute(std::shared_ptr<Type> argument, size_t event_no) {
+    {
+      std::unique_lock ef_lock(events_finished_mutex);
+      events_finished_condition.wait(ef_lock,
+        [this,event_no](){ return events_finished == event_no; });
+    }
     callback_(argument);
-    callback_mutex_.unlock();
+    std::lock_guard ef_lock(events_finished_mutex);
+    ++events_finished;
+    events_finished_condition.notify_all();
   }
 
 private:
   HandleEventCallback<Type> callback_;
-  std::mutex callback_mutex_;
+  size_t events_finished = 0;  // this is also the next event_no to execute
+  std::mutex events_finished_mutex;
+  std::condition_variable events_finished_condition;
 };
 
 
@@ -68,27 +73,27 @@ public:
 
 protected:
   virtual void notify(EventPtr<EventType> event) override {
+    size_t event_no;
+    {
+      std::lock_guard lock(synchronization);
+      event_no = next_event_no++;
+    }
     for (Handle i = listeners_.begin(); i != listeners_.end(); ++i) {
       /*
         We cannot use a range for loop, because we need to pass the actual i
         on to prevent premature termination of a concurrent detach.
       */
-
-      i->prepare_execute();
-
       auto completion_future = std::async(
         std::launch::async,
-        [](Handle handle, EventPtr<EventType> _event)
-          {
-            /*
-              By virtue of handle, *i is kept alive until the callback
-              terminates. Hence a concurrent detach waits at least as long and
-              can thus be used in the callback's resources' destructor.
-            */
-           handle->execute(_event);
-           handle.reset();
-          },
-        i, event);
+        [=]() mutable {
+          /*
+            Because i is captured by copy, *i is kept alive until the callback
+            terminates. Hence a concurrent detach waits at least as long and
+            can thus be used in the callback's resources' destructor.
+          */
+         i->execute(event, event_no);
+         i = Handle();  // this affects only our captured copy of i
+        });
       job_handler_.add(std::move(completion_future));
     }
   }
@@ -97,6 +102,8 @@ private:
   JobHandler job_handler_;
   std::thread job_handler_thread_;
   Threadsafe::List<ThreadSafeCallback<EventType>> listeners_;
+  size_t next_event_no = 0;
+  std::mutex synchronization;
 };
 
 template <typename EventType>
