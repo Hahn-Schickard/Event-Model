@@ -20,23 +20,27 @@ public:
   }
 };
 
-class ConventionBoothMock : public EventListenerInterface<PersonEvent> {
+class ConventionBoothMock {
 public:
-  ConventionBoothMock(shared_ptr<RegistrationTable> table)
-      : EventListenerInterface(table) {}
-
-  MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent>), (override));
+  MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent>));
 };
+
+using Listener = EventListenerInterface<PersonEvent, size_t>;
 
 class EventListenerTests : public ::testing::Test {
 protected:
   void SetUp() override {
     table = make_shared<RegistrationTable>();
-    booth = make_shared<ConventionBoothMock>(table);
+    booth = make_shared<ConventionBoothMock>();
+    listener = make_shared<Listener>(table,
+      [this](shared_ptr<PersonEvent> && e) {
+        booth->handleEvent(e);
+      });
   }
 
   shared_ptr<RegistrationTable> table;
   shared_ptr<ConventionBoothMock> booth;
+  shared_ptr<Listener> listener;
 };
 
 MATCHER_P(EventPtrIsEqual, value, "") {

@@ -44,13 +44,13 @@ struct Vestibule : AsyncEventSource<PersonEvent> {
   }
 };
 
-class EventListenerMock : EventListenerInterface<PersonEvent> {
+class EventListenerMock {
 public:
-  EventListenerMock(shared_ptr<Vestibule> event_source)
-      : EventListenerInterface(event_source) {}
-
-  MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent>), (override));
+  MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent>));
 };
+
+using Listener = EventListenerInterface<PersonEvent,
+  AsyncEventSource<PersonEvent>::Handle>;
 
 class AsyncEventSourceTests : public ::testing::Test {
 protected:
@@ -71,7 +71,11 @@ protected:
 
 TEST_F(AsyncEventSourceTests, canNotifyAListener) {
   try {
-    auto freiburg_booth = make_shared<EventListenerMock>(vestibule);
+    auto freiburg_booth = make_shared<EventListenerMock>();
+    Listener listener(vestibule,
+      [freiburg_booth](shared_ptr<PersonEvent> && e) {
+        freiburg_booth->handleEvent(e);
+      });
 
     EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_)).Times(1);
     EXPECT_CALL(*exception_handler, handle(::testing::_)).Times(0);
@@ -85,8 +89,16 @@ TEST_F(AsyncEventSourceTests, canNotifyAListener) {
 
 TEST_F(AsyncEventSourceTests, notifiesOnlyLivingListiner) {
   try {
-    auto freiburg_booth = make_shared<EventListenerMock>(vestibule);
-    auto pozdam_booth = make_shared<EventListenerMock>(vestibule);
+    auto freiburg_booth = make_shared<EventListenerMock>();
+    Listener freiburg_listener(vestibule,
+      [freiburg_booth](shared_ptr<PersonEvent> && e) {
+        freiburg_booth->handleEvent(e);
+      });
+    auto pozdam_booth = make_shared<EventListenerMock>();
+    Listener pozdam_listener(vestibule,
+      [pozdam_booth](shared_ptr<PersonEvent> && e) {
+        pozdam_booth->handleEvent(e);
+      });
 
     EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_))
         .WillOnce(
@@ -104,8 +116,16 @@ TEST_F(AsyncEventSourceTests, notifiesOnlyLivingListiner) {
 
 TEST_F(AsyncEventSourceTests, canNotify2Listeners) {
   try {
-    auto freiburg_booth = make_shared<EventListenerMock>(vestibule);
-    auto pozdam_booth = make_shared<EventListenerMock>(vestibule);
+    auto freiburg_booth = make_shared<EventListenerMock>();
+    Listener freiburg_listener(vestibule,
+      [freiburg_booth](shared_ptr<PersonEvent> && e) {
+        freiburg_booth->handleEvent(e);
+      });
+    auto pozdam_booth = make_shared<EventListenerMock>();
+    Listener pozdam_listener(vestibule,
+      [pozdam_booth](shared_ptr<PersonEvent> && e) {
+        pozdam_booth->handleEvent(e);
+      });
 
     EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_)).Times(1);
     EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(1);
@@ -120,9 +140,21 @@ TEST_F(AsyncEventSourceTests, canNotify2Listeners) {
 
 TEST_F(AsyncEventSourceTests, canNotify3Listeners) {
   try {
-    auto freiburg_booth = make_shared<EventListenerMock>(vestibule);
-    auto pozdam_booth = make_shared<EventListenerMock>(vestibule);
-    auto stutgart_booth = make_shared<EventListenerMock>(vestibule);
+    auto freiburg_booth = make_shared<EventListenerMock>();
+    Listener freiburg_listener(vestibule,
+      [freiburg_booth](shared_ptr<PersonEvent> && e) {
+        freiburg_booth->handleEvent(e);
+      });
+    auto pozdam_booth = make_shared<EventListenerMock>();
+    Listener pozdam_listener(vestibule,
+      [pozdam_booth](shared_ptr<PersonEvent> && e) {
+        pozdam_booth->handleEvent(e);
+      });
+    auto stutgart_booth = make_shared<EventListenerMock>();
+    Listener stutgart_listener(vestibule,
+      [stutgart_booth](shared_ptr<PersonEvent> && e) {
+        stutgart_booth->handleEvent(e);
+      });
 
     EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_)).Times(1);
     EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(1);
@@ -155,8 +187,16 @@ MATCHER_P(ExceptionEq, comparison,
 
 TEST_F(AsyncEventSourceTests, canHandleExceptionFrom2Of2Listeners) {
   try {
-    auto freiburg_booth = make_shared<EventListenerMock>(vestibule);
-    auto pozdam_booth = make_shared<EventListenerMock>(vestibule);
+    auto freiburg_booth = make_shared<EventListenerMock>();
+    Listener freiburg_listener(vestibule,
+      [freiburg_booth](shared_ptr<PersonEvent> && e) {
+        freiburg_booth->handleEvent(e);
+      });
+    auto pozdam_booth = make_shared<EventListenerMock>();
+    Listener pozdam_listener(vestibule,
+      [pozdam_booth](shared_ptr<PersonEvent> && e) {
+        pozdam_booth->handleEvent(e);
+      });
 
     EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_))
         .WillOnce(Throw(runtime_error("Exception thrown from Freiburg.")))

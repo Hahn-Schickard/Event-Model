@@ -7,7 +7,7 @@
 
 namespace Event_Model {
 template <typename EventType>
-struct EventSource : EventSourceInterface<EventType> {
+struct EventSource : EventSourceInterface<EventType, std::size_t> {
   virtual std::size_t
   attach(HandleEventCallback<EventType> &&listener_callback) override {
     last_id++;
@@ -16,7 +16,7 @@ struct EventSource : EventSourceInterface<EventType> {
     return location;
   }
 
-  virtual void detach(std::size_t callback_id) override {
+  virtual void detach(std::size_t && callback_id) override {
     auto it = listeners_.find(callback_id);
     if (it != listeners_.end()) {
       listeners_.erase(it);

@@ -30,7 +30,6 @@ struct EventListenerInterface {
     }
   }
 
-protected:
   ~EventListenerInterface() {
     if (auto event_source = broadcaster_.lock()) {
       event_source->detach(std::move(callback_id_));
