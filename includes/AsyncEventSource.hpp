@@ -11,17 +11,21 @@
 #include <mutex>
 #include <shared_mutex>
 #include <thread>
+#include <cstdint>
 
 namespace Event_Model {
 
 
 template <typename Type> struct ThreadSafeCallback {
+
+  using event_counter = uint64_t;
+
   ThreadSafeCallback() = delete;
 
   ThreadSafeCallback(HandleEventCallback<Type> &&callback)
       : callback_(std::move(callback)) {}
 
-  void execute(std::shared_ptr<Type> argument, size_t event_no) {
+  void execute(std::shared_ptr<Type> argument, event_counter event_no) {
     {
       std::unique_lock ef_lock(events_finished_mutex);
       events_finished_condition.wait(ef_lock,
@@ -35,7 +39,8 @@ template <typename Type> struct ThreadSafeCallback {
 
 private:
   HandleEventCallback<Type> callback_;
-  size_t events_finished = 0;  // this is also the next event_no to execute
+  event_counter events_finished = 0;
+    // this is also the next event_no to execute
   std::mutex events_finished_mutex;
   std::condition_variable events_finished_condition;
 };
@@ -73,7 +78,7 @@ public:
 
 protected:
   virtual void notify(EventPtr<EventType> event) override {
-    size_t event_no;
+    typename ThreadSafeCallback<EventType>::event_counter event_no;
     {
       std::lock_guard lock(synchronization);
       event_no = next_event_no++;
@@ -102,7 +107,7 @@ private:
   JobHandler job_handler_;
   std::thread job_handler_thread_;
   Threadsafe::List<ThreadSafeCallback<EventType>> listeners_;
-  size_t next_event_no = 0;
+  typename ThreadSafeCallback<EventType>::event_counter next_event_no = 0;
   std::mutex synchronization;
 };
 
