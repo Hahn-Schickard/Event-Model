@@ -32,22 +32,27 @@ template <typename Type> struct ThreadSafeCallback {
 
   void execute(std::shared_ptr<Type> argument, event_counter event_no) {
     {
-      std::unique_lock ef_lock(events_finished_mutex);
-      events_finished_condition.wait(ef_lock,
-        [this,event_no](){ return events_finished == event_no; });
+      std::unique_lock ef_lock(next_event_no_mutex);
+      next_event_no_condition.wait(ef_lock,
+        [this,event_no](){ return next_event_no == event_no; });
     }
     callback_(argument);
-    std::lock_guard ef_lock(events_finished_mutex);
-    ++events_finished;
-    events_finished_condition.notify_all();
+    std::lock_guard ef_lock(next_event_no_mutex);
+    ++next_event_no;
+    next_event_no_condition.notify_all();
+      /*
+        This notifies other threads that are also currently in this method.
+        One of them might be the next in scheduling, in which case its
+          next_event_no_condition.wait
+        above may now succeed.
+      */
   }
 
 private:
   HandleEventCallback<Type> callback_;
-  event_counter events_finished = 0;
-    // this is also the next event_no to execute
-  std::mutex events_finished_mutex;
-  std::condition_variable events_finished_condition;
+  event_counter next_event_no = 0;  // used for scheduling calls to execute
+  std::mutex next_event_no_mutex;
+  std::condition_variable next_event_no_condition;
 };
 
 
@@ -78,7 +83,7 @@ public:
   }
 
   virtual void detach(Handle && handle) override {
-    listeners_.erase(std::move(handle),true);
+    listeners_.erase(std::move(handle),false);
   }
 
 protected:
