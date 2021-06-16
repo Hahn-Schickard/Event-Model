@@ -21,22 +21,27 @@ protected:
   shared_ptr<RegistrationTableMock> table;
 };
 
-class ConventionBooth {
+class ConventionBooth : public EventListenerInterface<PersonEvent, size_t> {
 public:
-  void handleEvent(std::shared_ptr<PersonEvent>) {}
+  ConventionBooth(shared_ptr<RegistrationTableMock> table)
+      : EventListenerInterface(table) {}
+
+  void handleEvent(std::shared_ptr<PersonEvent>) override {}
 };
+
+TEST(EventSourceExceptionTests, canThrowInvalidArgument) {
+  auto non_existant_table = shared_ptr<RegistrationTableMock>();
+
+  EXPECT_THROW(make_shared<ConventionBooth>(non_existant_table),
+               EventSourceIsNotInstantiated);
+}
 
 TEST(EventSourceExceptionTests, canDetachFromDeadBroadcaster) {
   auto non_existant_table = make_shared<RegistrationTableMock>();
 
   shared_ptr<ConventionBooth> booth;
-  EXPECT_NO_THROW(booth = make_shared<ConventionBooth>());
-  auto listener = make_shared<EventListenerInterface<PersonEvent,size_t>>(
-    non_existant_table,
-    [booth](shared_ptr<PersonEvent> && e) {
-      booth->handleEvent(e);
-    });
+  EXPECT_NO_THROW(booth = make_shared<ConventionBooth>(non_existant_table));
 
   non_existant_table.reset();
-  EXPECT_NO_THROW(listener.reset());
+  EXPECT_NO_THROW(booth.reset());
 }

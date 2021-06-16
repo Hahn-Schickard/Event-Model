@@ -18,7 +18,12 @@ namespace Event_Model {
 
 template <typename Type> struct ThreadSafeCallback {
 
-  using event_counter = uint64_t;
+  using event_counter = size_t;
+    /*
+      We need to prevent collisions between simultaneously pending callbacks.
+      As each callback has a memory footprint, size_t should suffice.
+      Integer overflow is no concern, as we test with ==, not < or <=.
+    */
 
   ThreadSafeCallback() = delete;
 
@@ -94,7 +99,7 @@ protected:
           /*
             Because i is captured by copy, *i is kept alive until the callback
             terminates. Hence a concurrent detach waits at least as long and
-            can thus be used in the callback's resources' destructor.
+            can thus be used in the callback's resources' destructors.
           */
          i->execute(event, event_no);
          i = Handle();  // this affects only our captured copy of i
