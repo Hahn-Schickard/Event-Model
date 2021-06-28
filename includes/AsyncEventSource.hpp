@@ -5,25 +5,24 @@
 
 #include "EventSourceInterface.hpp"
 #include "JobHandler.hpp"
-#include "List.hpp"
+#include "Threadsafe_Containers/List.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
 #include <thread>
-#include <cstdint>
 
 namespace Event_Model {
-
 
 template <typename Type> struct ThreadSafeCallback {
 
   using event_counter = size_t;
-    /*
-      We need to prevent collisions between simultaneously pending callbacks.
-      As each callback has a memory footprint, size_t should suffice.
-      Integer overflow is no concern, as we test with ==, not < or <=.
-    */
+  /*
+    We need to prevent collisions between simultaneously pending callbacks.
+    As each callback has a memory footprint, size_t should suffice.
+    Integer overflow is no concern, as we test with ==, not < or <=.
+  */
 
   ThreadSafeCallback() = delete;
 
@@ -33,37 +32,36 @@ template <typename Type> struct ThreadSafeCallback {
   void execute(std::shared_ptr<Type> argument, event_counter event_no) {
     {
       std::unique_lock ef_lock(next_event_no_mutex);
-      next_event_no_condition.wait(ef_lock,
-        [this,event_no](){ return next_event_no == event_no; });
+      next_event_no_condition.wait(
+          ef_lock, [this, event_no]() { return next_event_no == event_no; });
     }
     callback_(argument);
     std::lock_guard ef_lock(next_event_no_mutex);
     ++next_event_no;
     next_event_no_condition.notify_all();
-      /*
-        This notifies other threads that are also currently in this method.
-        One of them might be the next in scheduling, in which case its
-          next_event_no_condition.wait
-        above may now succeed.
-      */
+    /*
+      This notifies other threads that are also currently in this method.
+      One of them might be the next in scheduling, in which case its
+        next_event_no_condition.wait
+      above may now succeed.
+    */
   }
 
 private:
   HandleEventCallback<Type> callback_;
-  event_counter next_event_no = 0;  // used for scheduling calls to execute
+  event_counter next_event_no = 0; // used for scheduling calls to execute
   std::mutex next_event_no_mutex;
   std::condition_variable next_event_no_condition;
 };
 
-
 template <typename EventType>
-struct AsyncEventSource : EventSourceInterface<
-  EventType,
-  typename Threadsafe::List<ThreadSafeCallback<EventType>>::iterator>
-{
+struct AsyncEventSource
+    : EventSourceInterface<
+          EventType,
+          typename Threadsafe::List<ThreadSafeCallback<EventType>>::iterator> {
 public:
   using Handle =
-    typename Threadsafe::List<ThreadSafeCallback<EventType>>::iterator;
+      typename Threadsafe::List<ThreadSafeCallback<EventType>>::iterator;
 
   AsyncEventSource(JobHandler::ExceptionHandler handler)
       : job_handler_(JobHandler(handler)),
@@ -76,14 +74,13 @@ public:
     job_handler_thread_.join();
   }
 
-  virtual Handle attach(
-    HandleEventCallback<EventType> && listener_callback) override
-  {
+  virtual Handle
+  attach(HandleEventCallback<EventType> &&listener_callback) override {
     return listeners_.emplace_front(std::move(listener_callback));
   }
 
-  virtual void detach(Handle && handle) override {
-    listeners_.erase(std::move(handle),false);
+  virtual void detach(Handle &&handle) override {
+    listeners_.erase(std::move(handle), false);
   }
 
 protected:
@@ -98,17 +95,15 @@ protected:
         We cannot use a range for loop, because we need to pass the actual i
         on to prevent premature termination of a concurrent detach.
       */
-      auto completion_future = std::async(
-        std::launch::async,
-        [=]() mutable {
-          /*
-            Because i is captured by copy, *i is kept alive until the callback
-            terminates. Hence a concurrent detach waits at least as long and
-            can thus be used in the callback's resources' destructors.
-          */
-         i->execute(event, event_no);
-         i = Handle();  // this affects only our captured copy of i
-        });
+      auto completion_future = std::async(std::launch::async, [=]() mutable {
+        /*
+          Because i is captured by copy, *i is kept alive until the callback
+          terminates. Hence a concurrent detach waits at least as long and
+          can thus be used in the callback's resources' destructors.
+        */
+        i->execute(event, event_no);
+        i = Handle(); // this affects only our captured copy of i
+      });
       job_handler_.add(std::move(completion_future));
     }
   }
