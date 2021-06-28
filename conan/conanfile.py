@@ -9,6 +9,10 @@ class PackageConan(ConanFile):
     license = "Apache 2.0"
     description = "Provides a generic, header only event consumer-producer pattern implementation"
     topics = ("pattern", "event model", "consumer-producer", "cpp17")
+    requires = [
+        "Stoppable/0.2.0@hahn-schickard/stable",
+        "TDC4CPP17/0.3.0@hahn-schickard/stable"
+    ]
     build_requires = "gtest/1.10.0"
     settings = "cppstd", "os", "compiler", "build_type", "arch"
     options = {"shared": [True, False],
