@@ -62,3 +62,11 @@ TEST_F(EventListenerTests, canNotifyOnDeRegistration) {
 
   table->deregisterPerson("Bob");
 }
+
+TEST_F(EventListenerTests, throwsExceptionOnBaseEventCall) {
+  auto base_listener =
+      make_shared<EventListenerInterface<PersonEvent, size_t>>(table);
+
+  EXPECT_THROW(table->registerPerson("Bob"),
+               CalledBaseHandleEventImplementation);
+}
