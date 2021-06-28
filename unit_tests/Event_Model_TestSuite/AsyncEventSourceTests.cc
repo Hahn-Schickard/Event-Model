@@ -4,13 +4,15 @@
 
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
+
 #include <condition_variable>
 #include <memory>
 #include <mutex>
 
 using namespace std;
 using namespace Event_Model;
-using ::testing::DoDefault;
+using ::testing::Not;
+using ::testing::Pointee;
 using ::testing::Throw;
 
 struct ExceptionHandlerInterface {
@@ -44,8 +46,9 @@ struct Vestibule : AsyncEventSource<PersonEvent> {
   }
 };
 
-class EventListenerMock : EventListenerInterface<
-  PersonEvent,AsyncEventSource<PersonEvent>::Handle> {
+class EventListenerMock
+    : EventListenerInterface<PersonEvent,
+                             AsyncEventSource<PersonEvent>::Handle> {
 public:
   EventListenerMock(shared_ptr<Vestibule> event_source)
       : EventListenerInterface(event_source) {}
@@ -147,7 +150,7 @@ MATCHER_P(ExceptionEq, comparison,
           result = true;
         }
       } catch (exception &ex) {
-        // supress exception
+        // suppress exception
       }
     }
   }
@@ -159,18 +162,23 @@ TEST_F(AsyncEventSourceTests, canHandleExceptionFrom2Of2Listeners) {
     auto freiburg_booth = make_shared<EventListenerMock>(vestibule);
     auto pozdam_booth = make_shared<EventListenerMock>(vestibule);
 
-    EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_))
-        .WillOnce(Throw(runtime_error("Exception thrown from Freiburg.")))
-        .WillRepeatedly(DoDefault());
-    EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_))
-        .WillOnce(Throw(runtime_error("Exception thrown from Pozdam.")))
-        .WillRepeatedly(DoDefault());
+    auto exception_event = PersonEvent("Steve", PersonEventType::REGISTERED);
+
+    EXPECT_CALL(*freiburg_booth, handleEvent(Pointee(exception_event)))
+        .WillOnce(Throw(runtime_error("Exception thrown from Freiburg.")));
+    EXPECT_CALL(*pozdam_booth, handleEvent(Pointee(exception_event)))
+        .WillOnce(Throw(runtime_error("Exception thrown from Pozdam.")));
+    EXPECT_CALL(*pozdam_booth, handleEvent(Not(Pointee(exception_event))))
+        .Times(3);
+    EXPECT_CALL(*freiburg_booth, handleEvent(Not(Pointee(exception_event))))
+        .Times(3);
     EXPECT_CALL(*exception_handler, handle(::testing::_)).Times(2);
 
     vestibule->registerPerson("Steve");
     vestibule->deregisterPerson("Steve");
     vestibule->registerPerson("Dave");
     vestibule->deregisterPerson("Dave");
+
     vestibule.reset();
   } catch (exception &ex) {
     FAIL() << "Cought unhandeled exception. Exception: " << ex.what() << endl;
