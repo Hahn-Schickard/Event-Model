@@ -57,7 +57,9 @@ private:
   }
 };
 
-class Player : public EventListenerInterface<LotteryEvent> {
+class Player
+  : public EventListenerInterface<LotteryEvent, Lottery::DetachHandle>
+{
 protected:
   string name_;
 

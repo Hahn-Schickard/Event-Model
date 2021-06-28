@@ -10,8 +10,10 @@ template <typename EventType>
 using HandleEventCallback = std::function<void(std::shared_ptr<EventType>)>;
 template <typename EventType> using EventPtr = std::shared_ptr<EventType>;
 
-template <typename EventType, typename DetachHandle>
+template <typename EventType, typename DetachHandle_>
 struct EventSourceInterface {
+
+  using DetachHandle = DetachHandle_;
 
   virtual DetachHandle attach(
     HandleEventCallback<EventType> &&listener_callback) = 0;
