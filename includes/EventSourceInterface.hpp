@@ -33,11 +33,15 @@ template <typename EventType>
 struct GenericEventSourceInterface {
   // hides the DetachHandle type in a lambda
 
-  using detacher = std::function<void>;
+  using detacher = std::function<void()>;
 
   virtual detacher attach(
     HandleEventCallback<EventType> &&listener_callback) = 0;
 };
+
+template <typename EventType>
+using GenericEventSourcePtr =
+  std::weak_ptr<GenericEventSourceInterface<EventType>>;
 
 template <typename EventType, typename DetachHandle>
 struct GenericEventSource : public GenericEventSourceInterface<EventType> {
@@ -51,11 +55,11 @@ struct GenericEventSource : public GenericEventSourceInterface<EventType> {
     HandleEventCallback<EventType> &&listener_callback)
   {
     if (auto base = weak_base.lock()) {
-      auto handle = base.attach(std::move(listener_callback));
+      auto handle = base->attach(std::move(listener_callback));
       auto wb = weak_base;
       return [handle,wb]() {
         if (auto base = wb.lock())
-          base.detach(handle);
+          base->detach(DetachHandle(handle));
       };
     } else
       // the base source is dead; we can silently enter NOOP mode

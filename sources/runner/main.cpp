@@ -57,14 +57,12 @@ private:
   }
 };
 
-class Player
-  : public EventListenerInterface<LotteryEvent, Lottery::DetachHandle>
-{
+class Player : public EventListenerInterface<LotteryEvent> {
 protected:
   string name_;
 
 public:
-  Player(shared_ptr<Lottery> lottery, string name)
+  Player(GenericEventSourcePtr<LotteryEvent> lottery, string name)
       : EventListenerInterface(lottery), name_(name) {
     cout << name_ << " : I am going to win this one!" << endl;
   }
@@ -89,7 +87,9 @@ public:
 
 class Cheater : public Player {
 public:
-  Cheater(shared_ptr<Lottery> lottery, string name) : Player(lottery, name) {
+  Cheater(GenericEventSourcePtr<LotteryEvent> lottery, string name)
+    : Player(lottery, name)
+  {
     cout << name_ << " : Lets make sure I wind this one!" << endl;
   }
 
@@ -111,7 +111,7 @@ public:
 
 class DisinterestedPlayer : public Player {
 public:
-  DisinterestedPlayer(shared_ptr<Lottery> lottery, string name)
+  DisinterestedPlayer(GenericEventSourcePtr<LotteryEvent> lottery, string name)
       : Player(lottery, name) {}
 
   void handleEvent(shared_ptr<LotteryEvent> event) override final {
@@ -128,7 +128,8 @@ public:
 
 class Animal : public Player {
 public:
-  Animal(shared_ptr<Lottery> lottery, string name) : Player(lottery, name) {}
+  Animal(GenericEventSourcePtr<LotteryEvent> lottery, string name)
+    : Player(lottery, name) {}
 
   void handleEvent(shared_ptr<LotteryEvent> event) override final {
     if (event->getEventType() != LotteryEventType::DISQUALIFIED) {
@@ -144,17 +145,20 @@ int main() {
     auto start = chrono::high_resolution_clock::now();
 
     auto eurojackpot = make_shared<Lottery>();
-    auto tod = make_shared<DisinterestedPlayer>(eurojackpot, "Tod");
-    auto calus = make_shared<DisinterestedPlayer>(eurojackpot, "Calus");
+    auto source =
+      make_shared<GenericEventSource<LotteryEvent,Lottery::DetachHandle>>(
+        eurojackpot);
+    auto tod = make_shared<DisinterestedPlayer>(source, "Tod");
+    auto calus = make_shared<DisinterestedPlayer>(source, "Calus");
     { // scoped registration to showcase listener detachment
-      auto mortarius = new DisinterestedPlayer(eurojackpot, "Mortarius");
+      auto mortarius = new DisinterestedPlayer(source, "Mortarius");
       // scope stops access to mortarius after it is deleted
       delete mortarius;
     }
-    auto darius = make_shared<Player>(eurojackpot, "Darius");
-    auto rob = make_shared<Cheater>(eurojackpot, "Rob");
-    auto steal = make_shared<Cheater>(eurojackpot, "Steal");
-    auto bob = make_shared<Player>(eurojackpot, "Bob");
+    auto darius = make_shared<Player>(source, "Darius");
+    auto rob = make_shared<Cheater>(source, "Rob");
+    auto steal = make_shared<Cheater>(source, "Steal");
+    auto bob = make_shared<Player>(source, "Bob");
 
     eurojackpot->disqualify("Rob");
     eurojackpot->disqualify("Calus");
@@ -170,8 +174,11 @@ int main() {
   }
 
   auto nonsense_lottery = make_shared<Lottery>();
-  auto dovydas = make_shared<DisinterestedPlayer>(nonsense_lottery, "Dovydas");
-  auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
+  auto nonsensource =
+      make_shared<GenericEventSource<LotteryEvent,Lottery::DetachHandle>>(
+        nonsense_lottery);
+  auto dovydas = make_shared<DisinterestedPlayer>(nonsensource, "Dovydas");
+  auto cheetah = make_shared<Animal>(nonsensource, "Cheetah");
 
   nonsense_lottery->setWinner("Cheetah");
   nonsense_lottery.reset(); // handle thrown exception

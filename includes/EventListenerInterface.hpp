@@ -20,31 +20,27 @@ struct CalledBaseHandleEventImplementation : std::runtime_error {
     {}
 };
 
-template <typename EventType, typename Handle>
+template <typename EventType>
 struct EventListenerInterface {
   EventListenerInterface() = delete;
-  EventListenerInterface(EventSourceInterfacePtr<EventType,Handle> source)
-    : broadcaster_(source)
+  EventListenerInterface(GenericEventSourcePtr<EventType> source)
   {
-    if (auto event_source = broadcaster_.lock()) {
+    if (auto event_source = source.lock()) {
       auto callback = std::bind(
         &EventListenerInterface::handleEvent, this,
         std::placeholders::_1);
-      callback_id_ = event_source->attach(std::move(callback));
+      detach = event_source->attach(std::move(callback));
     } else {
       throw EventSourceIsNotInstantiated();
     }
   }
 
   ~EventListenerInterface() {
-    if (auto event_source = broadcaster_.lock()) {
-      event_source->detach(std::move(callback_id_));
-    }
+    detach();
   }
 
 private:
-  EventSourceInterfacePtr<EventType, Handle> broadcaster_;
-  Handle callback_id_;
+  typename GenericEventSourceInterface<EventType>::detacher detach;
 
 protected:
   virtual void handleEvent(std::shared_ptr<EventType> /*event*/) {
