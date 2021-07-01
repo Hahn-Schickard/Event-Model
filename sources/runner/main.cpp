@@ -43,7 +43,6 @@ struct Lottery : public AsyncEventSource<LotteryEvent> {
     notify(make_shared<LotteryEvent>(name, LotteryEventType::DISQUALIFIED));
   }
 
-private:
   void announceWinner() {
     if (!winner_.empty()) {
       cout << winner_ << " has won the Lottery! Congratulations!" << endl;
@@ -62,7 +61,7 @@ protected:
   string name_;
 
 public:
-  Player(GenericEventSourcePtr<LotteryEvent> lottery, string name)
+  Player(shared_ptr<Lottery> lottery, string name)
       : EventListenerInterface(lottery), name_(name) {
     cout << name_ << " : I am going to win this one!" << endl;
   }
@@ -87,9 +86,7 @@ public:
 
 class Cheater : public Player {
 public:
-  Cheater(GenericEventSourcePtr<LotteryEvent> lottery, string name)
-    : Player(lottery, name)
-  {
+  Cheater(shared_ptr<Lottery> lottery, string name) : Player(lottery, name) {
     cout << name_ << " : Lets make sure I wind this one!" << endl;
   }
 
@@ -111,7 +108,7 @@ public:
 
 class DisinterestedPlayer : public Player {
 public:
-  DisinterestedPlayer(GenericEventSourcePtr<LotteryEvent> lottery, string name)
+  DisinterestedPlayer(shared_ptr<Lottery> lottery, string name)
       : Player(lottery, name) {}
 
   void handleEvent(shared_ptr<LotteryEvent> event) override final {
@@ -128,8 +125,7 @@ public:
 
 class Animal : public Player {
 public:
-  Animal(GenericEventSourcePtr<LotteryEvent> lottery, string name)
-    : Player(lottery, name) {}
+  Animal(shared_ptr<Lottery> lottery, string name) : Player(lottery, name) {}
 
   void handleEvent(shared_ptr<LotteryEvent> event) override final {
     if (event->getEventType() != LotteryEventType::DISQUALIFIED) {
@@ -145,20 +141,17 @@ int main() {
     auto start = chrono::high_resolution_clock::now();
 
     auto eurojackpot = make_shared<Lottery>();
-    auto source =
-      make_shared<GenericEventSource<LotteryEvent,Lottery::DetachHandle>>(
-        eurojackpot);
-    auto tod = make_shared<DisinterestedPlayer>(source, "Tod");
-    auto calus = make_shared<DisinterestedPlayer>(source, "Calus");
+    auto tod = make_shared<DisinterestedPlayer>(eurojackpot, "Tod");
+    auto calus = make_shared<DisinterestedPlayer>(eurojackpot, "Calus");
     { // scoped registration to showcase listener detachment
-      auto mortarius = new DisinterestedPlayer(source, "Mortarius");
+      auto mortarius = new DisinterestedPlayer(eurojackpot, "Mortarius");
       // scope stops access to mortarius after it is deleted
       delete mortarius;
     }
-    auto darius = make_shared<Player>(source, "Darius");
-    auto rob = make_shared<Cheater>(source, "Rob");
-    auto steal = make_shared<Cheater>(source, "Steal");
-    auto bob = make_shared<Player>(source, "Bob");
+    auto darius = make_shared<Player>(eurojackpot, "Darius");
+    auto rob = make_shared<Cheater>(eurojackpot, "Rob");
+    auto steal = make_shared<Cheater>(eurojackpot, "Steal");
+    auto bob = make_shared<Player>(eurojackpot, "Bob");
 
     eurojackpot->disqualify("Rob");
     eurojackpot->disqualify("Calus");
@@ -174,14 +167,17 @@ int main() {
   }
 
   auto nonsense_lottery = make_shared<Lottery>();
-  auto nonsensource =
-      make_shared<GenericEventSource<LotteryEvent,Lottery::DetachHandle>>(
-        nonsense_lottery);
-  auto dovydas = make_shared<DisinterestedPlayer>(nonsensource, "Dovydas");
-  auto cheetah = make_shared<Animal>(nonsensource, "Cheetah");
+  auto dovydas = make_shared<DisinterestedPlayer>(nonsense_lottery, "Dovydas");
+  auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
 
   nonsense_lottery->setWinner("Cheetah");
-  nonsense_lottery.reset(); // handle thrown exception
+  nonsense_lottery->announceWinner(); // handle thrown exception
+  this_thread::sleep_for(2s);
+  nonsense_lottery->disqualify("Cheetah");
+  nonsense_lottery->setWinner("Dovydas");
+  nonsense_lottery.reset(); // announce new winner
+
+  cout << "End of examples!" << endl;
 
   return EXIT_SUCCESS;
 }

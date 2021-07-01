@@ -13,39 +13,37 @@ struct EventSourceIsNotInstantiated : std::runtime_error {
 
 struct CalledBaseHandleEventImplementation : std::runtime_error {
   CalledBaseHandleEventImplementation()
-    : runtime_error(
-        "No real handleEvent() could be found, thus base "
-        "EventListenerInterface::handleEvent() implementation "
-        "was called instead.")
-    {}
+      : runtime_error("No real handleEvent() could be found, thus base "
+                      "EventListenerInterface::handleEvent() implementation "
+                      "was called instead.") {}
 };
 
-template <typename EventType>
-struct EventListenerInterface {
-  EventListenerInterface() = delete;
-  EventListenerInterface(GenericEventSourcePtr<EventType> source)
-  {
-    if (auto event_source = source.lock()) {
-      auto callback = std::bind(
-        &EventListenerInterface::handleEvent, this,
-        std::placeholders::_1);
-      detach = event_source->attach(std::move(callback));
+template <typename EventType> struct EventListenerInterface {
+  EventListenerInterface(EventSourceInterfacePtr<EventType> source)
+      : broadcaster_(source) {
+    if (auto event_source = broadcaster_.lock()) {
+      auto callback = std::bind(&EventListenerInterface::handleEvent, this,
+                                std::placeholders::_1);
+      callback_id_ = event_source->attach(std::move(callback));
     } else {
       throw EventSourceIsNotInstantiated();
     }
   }
 
   ~EventListenerInterface() {
-    detach();
+    if (auto event_source = broadcaster_.lock()) {
+      event_source->detach(callback_id_);
+    }
   }
-
-private:
-  typename GenericEventSourceInterface<EventType>::detacher detach;
 
 protected:
   virtual void handleEvent(std::shared_ptr<EventType> /*event*/) {
     throw CalledBaseHandleEventImplementation();
   }
+
+private:
+  EventSourceInterfacePtr<EventType> broadcaster_;
+  std::size_t callback_id_;
 };
 } // namespace Event_Model
 

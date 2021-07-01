@@ -20,7 +20,7 @@ public:
   }
 };
 
-class ConventionBoothMock : public EventListenerInterface<PersonEvent, size_t> {
+class ConventionBoothMock : public EventListenerInterface<PersonEvent> {
 public:
   ConventionBoothMock(shared_ptr<RegistrationTable> table)
       : EventListenerInterface(table) {}
@@ -64,8 +64,7 @@ TEST_F(EventListenerTests, canNotifyOnDeRegistration) {
 }
 
 TEST_F(EventListenerTests, throwsExceptionOnBaseEventCall) {
-  auto base_listener =
-      make_shared<EventListenerInterface<PersonEvent, size_t>>(table);
+  auto base_listener = make_shared<EventListenerInterface<PersonEvent>>(table);
 
   EXPECT_THROW(table->registerPerson("Bob"),
                CalledBaseHandleEventImplementation);

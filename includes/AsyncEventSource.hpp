@@ -5,7 +5,7 @@
 
 #include "EventSourceInterface.hpp"
 #include "JobHandler.hpp"
-#include "Threadsafe_Containers/List.hpp"
+#include "Threadsafe_Containers/UnorderedMap.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -15,6 +15,15 @@
 
 namespace Event_Model {
 
+template <typename EventType>
+struct AsyncEventSource : EventSourceInterface<EventType> {
+private:
+  /**
+   * @brief Encapsulated class, that wraps the provided Listener handleEvent()
+   * functor in a thread and exception safe manner.
+   *
+   * @tparam Type - specifies the Event type
+   */
 template <typename Type> struct ThreadSafeCallback {
 
   using event_counter = size_t;
@@ -54,15 +63,11 @@ private:
   std::condition_variable next_event_no_condition;
 };
 
-template <typename EventType>
-struct AsyncEventSource
-    : EventSourceInterface<
-          EventType,
-          typename Threadsafe::List<ThreadSafeCallback<EventType>>::iterator> {
-public:
-  using Handle =
-      typename Threadsafe::List<ThreadSafeCallback<EventType>>::iterator;
+  using CalbackMap =
+      Threadsafe::UnorderedMap<std::size_t, ThreadSafeCallback<EventType>>;
+  using CalbackMapIterator = typename CalbackMap::iterator;
 
+public:
   AsyncEventSource(JobHandler::ExceptionHandler handler)
       : job_handler_(JobHandler(handler)),
         job_handler_thread_(
@@ -74,45 +79,48 @@ public:
     job_handler_thread_.join();
   }
 
-  virtual Handle
+  virtual std::size_t
   attach(HandleEventCallback<EventType> &&listener_callback) override {
-    return listeners_.emplace_front(std::move(listener_callback));
+    last_id++;
+    auto location = last_id;
+    listeners_.emplace(location, std::move(listener_callback));
+    return location;
   }
 
-  virtual void detach(Handle &&handle) override {
-    listeners_.erase(std::move(handle), false);
+  virtual void detach(std::size_t callback_id) override {
+    auto it = listeners_.find(callback_id);
+    if (it != listeners_.end()) {
+      listeners_.erase(it);
+    }
   }
 
 protected:
   virtual void notify(EventPtr<EventType> event) override {
-    typename ThreadSafeCallback<EventType>::event_counter event_no;
+    std::size_t event_no = 0;
     {
       std::lock_guard lock(synchronization);
       event_no = next_event_no++;
     }
-    for (Handle i = listeners_.begin(); i != listeners_.end(); ++i) {
-      /*
-        We cannot use a range for loop, because we need to pass the actual i
-        on to prevent premature termination of a concurrent detach.
-      */
-      auto completion_future = std::async(std::launch::async, [=]() mutable {
-        /*
-          Because i is captured by copy, *i is kept alive until the callback
-          terminates. Hence a concurrent detach waits at least as long and
-          can thus be used in the callback's resources' destructors.
-        */
-        i->execute(event, event_no);
-        i = Handle(); // this affects only our captured copy of i
-      });
-      job_handler_.add(std::move(completion_future));
+    for (auto i = listeners_.begin(); i != listeners_.end(); ++i) {
+      auto completion_future = std::async(
+          std::launch::async,
+          [](CalbackMapIterator handler, EventPtr<EventType> event,
+             std::size_t event_no, std::shared_ptr<HaSLL::Logger> logger_) {
+            try {
+              handler->second.execute(event, event_no);
+            } catch (std::exception &ex) {
+            }
+          },
+          i, event, event_no, logger_);
     }
   }
 
 private:
   JobHandler job_handler_;
   std::thread job_handler_thread_;
-  Threadsafe::List<ThreadSafeCallback<EventType>> listeners_;
-  typename ThreadSafeCallback<EventType>::event_counter next_event_no = 0;
+  CalbackMap listeners_;
+  std::size_t next_event_no = 0;
+  std::size_t last_id = 0;
   std::mutex synchronization;
 };
 

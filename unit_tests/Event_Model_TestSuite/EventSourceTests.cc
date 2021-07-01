@@ -21,7 +21,7 @@ protected:
   shared_ptr<RegistrationTableMock> table;
 };
 
-class ConventionBooth : public EventListenerInterface<PersonEvent, size_t> {
+class ConventionBooth : public EventListenerInterface<PersonEvent> {
 public:
   ConventionBooth(shared_ptr<RegistrationTableMock> table)
       : EventListenerInterface(table) {}

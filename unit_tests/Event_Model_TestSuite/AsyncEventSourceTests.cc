@@ -46,9 +46,7 @@ struct Vestibule : AsyncEventSource<PersonEvent> {
   }
 };
 
-class EventListenerMock
-    : EventListenerInterface<PersonEvent,
-                             AsyncEventSource<PersonEvent>::Handle> {
+class EventListenerMock : EventListenerInterface<PersonEvent> {
 public:
   EventListenerMock(shared_ptr<Vestibule> event_source)
       : EventListenerInterface(event_source) {}
