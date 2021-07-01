@@ -10,7 +10,10 @@ template <typename EventType>
 using HandleEventCallback = std::function<void(std::shared_ptr<EventType>)>;
 template <typename EventType> using EventPtr = std::shared_ptr<EventType>;
 
-template <typename EventType> struct EventSourceInterface {
+// Forward declare EventListenerInterface so we can befriend it
+template <typename EventType> class EventListenerInterface;
+
+template <typename EventType> class EventSourceInterface {
 
   virtual size_t attach(HandleEventCallback<EventType> &&listener_callback) = 0;
 
@@ -18,6 +21,8 @@ template <typename EventType> struct EventSourceInterface {
 
 protected:
   virtual void notify(EventPtr<EventType> /*event*/) = 0;
+
+  friend class EventListenerInterface<EventType>;
 };
 
 template <typename EventType>

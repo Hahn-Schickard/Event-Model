@@ -73,6 +73,25 @@ private:
       Threadsafe::UnorderedMap<std::size_t, ThreadSafeCallback<EventType>>;
   using CalbackMapIterator = typename CalbackMap::iterator;
 
+  virtual std::size_t
+  attach(HandleEventCallback<EventType> &&listener_callback) override {
+    last_id++;
+    auto location = last_id;
+    listeners_.emplace(location, std::move(listener_callback));
+    logger_->log(HaSLL::SeverityLevel::DEBUG, "Attached a listener to id {}",
+                 location);
+    return location;
+  }
+
+  virtual void detach(std::size_t callback_id) override {
+    auto it = listeners_.find(callback_id);
+    if (it != listeners_.end()) {
+      listeners_.erase(it);
+      logger_->log(HaSLL::SeverityLevel::DEBUG,
+                   "Detached a listener with id {}", callback_id);
+    }
+  }
+
 public:
   AsyncEventSource(JobHandler::ExceptionHandler handler)
       : job_handler_(JobHandler(handler)),
@@ -91,25 +110,6 @@ public:
     job_handler_thread_.join();
     logger_->log(HaSLL::SeverityLevel::DEBUG,
                  "All outgoing jobs have been cleared!");
-  }
-
-  virtual std::size_t
-  attach(HandleEventCallback<EventType> &&listener_callback) override {
-    last_id++;
-    auto location = last_id;
-    listeners_.emplace(location, std::move(listener_callback));
-    logger_->log(HaSLL::SeverityLevel::DEBUG, "Attached a listener to id {}",
-                 location);
-    return location;
-  }
-
-  virtual void detach(std::size_t callback_id) override {
-    auto it = listeners_.find(callback_id);
-    if (it != listeners_.end()) {
-      listeners_.erase(it);
-      logger_->log(HaSLL::SeverityLevel::DEBUG,
-                   "Detached a listener with id {}", callback_id);
-    }
   }
 
 protected:
