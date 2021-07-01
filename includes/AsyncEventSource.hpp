@@ -4,7 +4,7 @@
 #ifdef MULTITHREADED
 
 #include "EventSourceInterface.hpp"
-#include "JobHandler.hpp"
+#include "Stoppable/JobHandler.hpp"
 #include "Threadsafe_Containers/UnorderedMap.hpp"
 
 #include <cstdint>
