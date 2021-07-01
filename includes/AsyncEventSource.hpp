@@ -42,7 +42,7 @@ private:
 
       try {
         callback_(argument);
-      } catch (std::exception &ex) {
+      } catch (...) {
         incramentCurrentEventId();
         throw;
       }
