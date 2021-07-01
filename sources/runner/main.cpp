@@ -5,8 +5,6 @@
 #include <functional>
 #include <iostream>
 
-#include "LoggerRepository.hpp"
-
 using namespace std;
 using namespace Event_Model;
 
@@ -28,10 +26,6 @@ public:
            (event == LotteryEventType::WON ? "Won" : "Disqualified");
   }
 };
-
-template <> string Event_Model::toString(EventPtr<LotteryEvent> event) {
-  return event->toString();
-}
 
 void handleException(exception_ptr ex) {
   try {
@@ -156,11 +150,6 @@ public:
 };
 
 int main() {
-  auto config = HaSLL::Configuration(
-      "./log", "tests.log", "[%Y-%m-%d-%H:%M:%S:%F %z][%n]%^[%l]: %v%$",
-      HaSLL::SeverityLevel::DEBUG, false, 8192, 2, 25, 100, 1);
-  HaSLL::LoggerRepository::initialise(config);
-
   { // scoped setup to showcase memory cleanup from smart ptrs
     auto start = chrono::high_resolution_clock::now();
 

@@ -1,6 +1,5 @@
 [requires]
 gtest/1.10.0
-HaSLL/0.2.2@hahn-schickard/stable
 Stoppable/0.2.0@hahn-schickard/stable
 Threadsafe_Containers/0.3.1@hahn-schickard/stable
 

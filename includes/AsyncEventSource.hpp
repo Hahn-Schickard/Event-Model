@@ -13,14 +13,7 @@
 #include <shared_mutex>
 #include <thread>
 
-#include "LoggerRepository.hpp"
-#include <typeinfo>
-
 namespace Event_Model {
-template <typename EventType> std::string toString(EventPtr<EventType>) {
-  return std::string();
-}
-
 template <typename EventType>
 struct AsyncEventSource : EventSourceInterface<EventType> {
 private:
@@ -78,8 +71,6 @@ private:
     last_id++;
     auto location = last_id;
     listeners_.emplace(location, std::move(listener_callback));
-    logger_->log(HaSLL::SeverityLevel::DEBUG, "Attached a listener to id {}",
-                 location);
     return location;
   }
 
@@ -87,8 +78,6 @@ private:
     auto it = listeners_.find(callback_id);
     if (it != listeners_.end()) {
       listeners_.erase(it);
-      logger_->log(HaSLL::SeverityLevel::DEBUG,
-                   "Detached a listener with id {}", callback_id);
     }
   }
 
@@ -97,19 +86,11 @@ public:
       : job_handler_(JobHandler(handler)),
         job_handler_thread_(
             std::thread([](Stoppable *_stoppable) { _stoppable->start(); },
-                        &job_handler_)) {
-    std::string event_type = typeid(EventType).name();
-    logger_ = HaSLL::LoggerRepository::getInstance().registerLoger(
-        "AsyncEventSource" + std::to_string(instance_count_) + "<" +
-        event_type + ">");
-    ++instance_count_;
-  }
+                        &job_handler_)) {}
 
   virtual ~AsyncEventSource() {
     job_handler_.stop();
     job_handler_thread_.join();
-    logger_->log(HaSLL::SeverityLevel::DEBUG,
-                 "All outgoing jobs have been cleared!");
   }
 
 protected:
@@ -119,35 +100,15 @@ protected:
       std::lock_guard lock(synchronization);
       event_no = next_event_no++;
     }
-    logger_->log(HaSLL::SeverityLevel::DEBUG,
-                 "Sending event {} notification to all listeners", event_no);
     for (auto i = listeners_.begin(); i != listeners_.end(); ++i) {
-      auto completion_future = std::async(
-          std::launch::async,
-          [](CalbackMapIterator handler, EventPtr<EventType> event,
-             std::size_t event_no, std::shared_ptr<HaSLL::Logger> logger_) {
-            try {
-              logger_->log(HaSLL::SeverityLevel::DEBUG,
-                           "Dispatching event {} to Listener {}", event_no,
-                           handler->first);
-              handler->second.execute(event, event_no);
-              logger_->log(HaSLL::SeverityLevel::DEBUG,
-                           "Listener {} has handled event {}", handler->first,
-                           event_no);
-            } catch (std::exception &ex) {
-              logger_->log(
-                  HaSLL::SeverityLevel::DEBUG,
-                  "Listener {} threw an exception {} while handling event {}",
-                  handler->first, ex.what(), event_no);
-              // make sure handler copy is deleted before rethrowing
-              // handler = {};
-              throw;
-            }
-          },
-          i, event, event_no, logger_);
-      job_handler_.add(std::move(completion_future),
-                       std::string("Event ID:" + std::to_string(event_no) +
-                                   " {" + toString(event) + "}"));
+      auto completion_future =
+          std::async(std::launch::async,
+                     [](CalbackMapIterator handler, EventPtr<EventType> event,
+                        std::size_t event_no) {
+                       handler->second.execute(event, event_no);
+                     },
+                     i, event, event_no);
+      job_handler_.add(std::move(completion_future));
     }
   }
 
@@ -158,12 +119,7 @@ private:
   std::size_t next_event_no = 0;
   std::size_t last_id = 0;
   std::mutex synchronization;
-  static size_t instance_count_;
-  std::shared_ptr<HaSLL::Logger> logger_;
 };
-
-template <typename EventType>
-size_t AsyncEventSource<EventType>::instance_count_ = 0;
 
 template <typename EventType>
 using AsyncEventSourcePtr = std::shared_ptr<AsyncEventSource<EventType>>;
