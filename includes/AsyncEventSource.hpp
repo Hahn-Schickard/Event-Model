@@ -13,7 +13,13 @@
 #include <shared_mutex>
 #include <thread>
 
+#include "LoggerRepository.hpp"
+#include <typeinfo>
+
 namespace Event_Model {
+template <typename EventType> std::string toString(EventPtr<EventType>) {
+  return std::string();
+}
 
 template <typename EventType>
 struct AsyncEventSource : EventSourceInterface<EventType> {
@@ -24,44 +30,44 @@ private:
    *
    * @tparam Type - specifies the Event type
    */
-template <typename Type> struct ThreadSafeCallback {
+  template <typename Type> struct ThreadSafeCallback {
 
-  using event_counter = size_t;
-  /*
-    We need to prevent collisions between simultaneously pending callbacks.
-    As each callback has a memory footprint, size_t should suffice.
-    Integer overflow is no concern, as we test with ==, not < or <=.
-  */
+    ThreadSafeCallback() = delete;
 
-  ThreadSafeCallback() = delete;
+    ThreadSafeCallback(HandleEventCallback<Type> &&callback)
+        : callback_(std::move(callback)) {}
 
-  ThreadSafeCallback(HandleEventCallback<Type> &&callback)
-      : callback_(std::move(callback)) {}
+    void execute(std::shared_ptr<Type> argument, size_t event_id) {
+      {
+        // Blocks from executing the callback, until current event id matches
+        // the given event id
+        std::unique_lock execution_lock(next_event_mutex);
+        next_event_condition.wait(execution_lock, [this, event_id]() {
+          return current_event_id == event_id;
+        });
+      }
 
-  void execute(std::shared_ptr<Type> argument, event_counter event_no) {
-    {
-      std::unique_lock ef_lock(next_event_no_mutex);
-      next_event_no_condition.wait(
-          ef_lock, [this, event_no]() { return next_event_no == event_no; });
+      try {
+        callback_(argument);
+      } catch (std::exception &ex) {
+        incramentCurrentEventId();
+        throw;
+      }
+      incramentCurrentEventId();
     }
-    callback_(argument);
-    std::lock_guard ef_lock(next_event_no_mutex);
-    ++next_event_no;
-    next_event_no_condition.notify_all();
-    /*
-      This notifies other threads that are also currently in this method.
-      One of them might be the next in scheduling, in which case its
-        next_event_no_condition.wait
-      above may now succeed.
-    */
-  }
 
-private:
-  HandleEventCallback<Type> callback_;
-  event_counter next_event_no = 0; // used for scheduling calls to execute
-  std::mutex next_event_no_mutex;
-  std::condition_variable next_event_no_condition;
-};
+  private:
+    void incramentCurrentEventId() {
+      std::lock_guard event_id_lock(next_event_mutex);
+      ++current_event_id;
+      next_event_condition.notify_all();
+    }
+
+    HandleEventCallback<Type> callback_;
+    std::size_t current_event_id = 0; // used for scheduling calls to execute
+    std::mutex next_event_mutex;
+    std::condition_variable next_event_condition;
+  };
 
   using CalbackMap =
       Threadsafe::UnorderedMap<std::size_t, ThreadSafeCallback<EventType>>;
@@ -72,11 +78,19 @@ public:
       : job_handler_(JobHandler(handler)),
         job_handler_thread_(
             std::thread([](Stoppable *_stoppable) { _stoppable->start(); },
-                        &job_handler_)) {}
+                        &job_handler_)) {
+    std::string event_type = typeid(EventType).name();
+    logger_ = HaSLL::LoggerRepository::getInstance().registerLoger(
+        "AsyncEventSource" + std::to_string(instance_count_) + "<" +
+        event_type + ">");
+    ++instance_count_;
+  }
 
   virtual ~AsyncEventSource() {
     job_handler_.stop();
     job_handler_thread_.join();
+    logger_->log(HaSLL::SeverityLevel::DEBUG,
+                 "All outgoing jobs have been cleared!");
   }
 
   virtual std::size_t
@@ -84,6 +98,8 @@ public:
     last_id++;
     auto location = last_id;
     listeners_.emplace(location, std::move(listener_callback));
+    logger_->log(HaSLL::SeverityLevel::DEBUG, "Attached a listener to id {}",
+                 location);
     return location;
   }
 
@@ -91,6 +107,8 @@ public:
     auto it = listeners_.find(callback_id);
     if (it != listeners_.end()) {
       listeners_.erase(it);
+      logger_->log(HaSLL::SeverityLevel::DEBUG,
+                   "Detached a listener with id {}", callback_id);
     }
   }
 
@@ -101,17 +119,35 @@ protected:
       std::lock_guard lock(synchronization);
       event_no = next_event_no++;
     }
+    logger_->log(HaSLL::SeverityLevel::DEBUG,
+                 "Sending event {} notification to all listeners", event_no);
     for (auto i = listeners_.begin(); i != listeners_.end(); ++i) {
       auto completion_future = std::async(
           std::launch::async,
           [](CalbackMapIterator handler, EventPtr<EventType> event,
              std::size_t event_no, std::shared_ptr<HaSLL::Logger> logger_) {
             try {
+              logger_->log(HaSLL::SeverityLevel::DEBUG,
+                           "Dispatching event {} to Listener {}", event_no,
+                           handler->first);
               handler->second.execute(event, event_no);
+              logger_->log(HaSLL::SeverityLevel::DEBUG,
+                           "Listener {} has handled event {}", handler->first,
+                           event_no);
             } catch (std::exception &ex) {
+              logger_->log(
+                  HaSLL::SeverityLevel::DEBUG,
+                  "Listener {} threw an exception {} while handling event {}",
+                  handler->first, ex.what(), event_no);
+              // make sure handler copy is deleted before rethrowing
+              // handler = {};
+              throw;
             }
           },
           i, event, event_no, logger_);
+      job_handler_.add(std::move(completion_future),
+                       std::string("Event ID:" + std::to_string(event_no) +
+                                   " {" + toString(event) + "}"));
     }
   }
 
@@ -122,7 +158,12 @@ private:
   std::size_t next_event_no = 0;
   std::size_t last_id = 0;
   std::mutex synchronization;
+  static size_t instance_count_;
+  std::shared_ptr<HaSLL::Logger> logger_;
 };
+
+template <typename EventType>
+size_t AsyncEventSource<EventType>::instance_count_ = 0;
 
 template <typename EventType>
 using AsyncEventSourcePtr = std::shared_ptr<AsyncEventSource<EventType>>;
