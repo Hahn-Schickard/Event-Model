@@ -10,7 +10,7 @@ class PackageConan(ConanFile):
     description = "Provides a generic, header only event consumer-producer pattern implementation"
     topics = ("pattern", "event model", "consumer-producer", "cpp17")
     requires = [
-        "Stoppable/0.2.1@hahn-schickard/stable",
+        "Stoppable/0.2.2@hahn-schickard/stable",
         "Threadsafe_Containers/0.3.1@hahn-schickard/stable"
     ]
     build_requires = "gtest/1.10.0"
