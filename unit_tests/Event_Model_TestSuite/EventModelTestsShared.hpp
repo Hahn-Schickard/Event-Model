@@ -13,7 +13,7 @@ public:
   PersonEvent(std::string person_name, PersonEventType event_type)
       : name(move(person_name)), event(event_type) {}
 
-  bool operator==(const PersonEvent &comparison) {
+  bool operator==(const PersonEvent &comparison) const {
     if (name == comparison.name && event == comparison.event)
       return true;
     else

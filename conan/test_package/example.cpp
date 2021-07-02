@@ -29,7 +29,15 @@ public:
   PersonEventType getEventType() const { return event; }
 };
 
-void handleException(const exception &ex) { cerr << ex.what() << endl; }
+void handleException(exception_ptr ex) {
+  try {
+    if (ex) {
+      rethrow_exception(ex);
+    }
+  } catch (const exception &e) {
+    cout << e.what() << endl;
+  }
+}
 
 struct Vestibule : AsyncEventSource<PersonEvent> {
   Vestibule() : AsyncEventSource(bind(&handleException, placeholders::_1)) {}
@@ -64,9 +72,7 @@ int main() {
     vestibule->registerPerson("Steve");
     this_thread::sleep_for(10ms);
   } catch (exception &ex) {
-    cerr << "Cought an unhandeled exception while initializing tests "
-            "fixture. Exception: "
-         << ex.what() << endl;
+    cerr << "Caught an unhandled exception: " << ex.what() << endl;
   }
   return EXIT_SUCCESS;
 }

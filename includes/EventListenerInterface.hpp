@@ -3,6 +3,8 @@
 
 #include "EventSourceInterface.hpp"
 
+#include <stdexcept>
+
 namespace Event_Model {
 struct EventSourceIsNotInstantiated : std::runtime_error {
   EventSourceIsNotInstantiated()

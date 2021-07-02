@@ -20,9 +20,22 @@ public:
 
   const string &getName() const { return name; }
   LotteryEventType getEventType() const { return event; }
+
+  string toString() const {
+    return name + " " +
+           (event == LotteryEventType::WON ? "Won" : "Disqualified");
+  }
 };
 
-void handleException(const exception &ex) { cerr << ex.what() << endl; }
+void handleException(exception_ptr ex) {
+  try {
+    if (ex) {
+      rethrow_exception(ex);
+    }
+  } catch (const exception &e) {
+    cout << e.what() << endl;
+  }
+}
 
 struct Lottery : public AsyncEventSource<LotteryEvent> {
   string winner_ = string();
@@ -43,7 +56,6 @@ struct Lottery : public AsyncEventSource<LotteryEvent> {
     notify(make_shared<LotteryEvent>(name, LotteryEventType::DISQUALIFIED));
   }
 
-private:
   void announceWinner() {
     if (!winner_.empty()) {
       cout << winner_ << " has won the Lottery! Congratulations!" << endl;
@@ -172,7 +184,13 @@ int main() {
   auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
 
   nonsense_lottery->setWinner("Cheetah");
-  nonsense_lottery.reset(); // handle thrown exception
+  nonsense_lottery->announceWinner(); // handle thrown exception
+  this_thread::sleep_for(2s);
+  nonsense_lottery->disqualify("Cheetah");
+  nonsense_lottery->setWinner("Dovydas");
+  nonsense_lottery.reset(); // announce new winner
+
+  cout << "End of examples!" << endl;
 
   return EXIT_SUCCESS;
 }

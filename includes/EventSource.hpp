@@ -8,6 +8,14 @@
 namespace Event_Model {
 template <typename EventType>
 struct EventSource : EventSourceInterface<EventType> {
+protected:
+  virtual void notify(EventPtr<EventType> event) override {
+    for (auto listener : listeners_) {
+      listener.second(event);
+    }
+  }
+
+private:
   virtual std::size_t
   attach(HandleEventCallback<EventType> &&listener_callback) override {
     last_id++;
@@ -23,14 +31,6 @@ struct EventSource : EventSourceInterface<EventType> {
     }
   }
 
-protected:
-  virtual void notify(EventPtr<EventType> event) override {
-    for (auto listener : listeners_) {
-      listener.second(event);
-    }
-  }
-
-private:
   std::unordered_map<std::size_t, HandleEventCallback<EventType>> listeners_;
   std::size_t last_id = 0;
 };
