@@ -1,3 +1,32 @@
+## [0.3.0] - 2021.07.02
+### Added
+ - Threadsafe_Containers v0.3.1 dependency 
+ - event id counter to AsyncEventSource, to enable ordered event dispatching
+ - CalledBaseHandleEventImplementation exception to EventListenerInterface 
+ - canNotifyAListener test case to AsyncEventSourceTests suite
+ - notifiesOnlyLivingListiner test case to AsyncEventSourceTests suite
+ - canNotify2Listeners test case to AsyncEventSourceTests suite
+ - canNotify3Listeners test case to AsyncEventSourceTests suite
+ - canHandleExceptions test case to AsyncEventSourceTests suite
+ - canHandleExceptionAndNormalEvent test case to AsyncEventSourceTests suite
+ - throwsExceptionOnBaseEventCall test case to EventListenerTests suite
+ - run-clang-format.py utility 
+ - run-clang-tidy.py utility
+
+### Changed 
+ - Stoppable to v0.2.2
+ - AsyncEventSource to use Threadsafe::UnorderedMap
+ - ThreadSafeCallback to be encapsulated by AsyncEventSource
+ - EventSourceInterface `attach()` and `detach()` access specifiers to private
+ - EventListenerInterface to be a friend of EventSourceInterface to allow access to `attach()` and `detach()` within the EventListenerInterface
+ - AsyncEventSource `attach()` and `detach()` access specifiers to private
+ - EventSource `attach()` and `detach()` access specifiers to private
+ - ExceptionHandler functor footprint to use `std::exception_ptr` instead of `const std::exception &`
+ - utility scripts to use latest changes from Cpp Project Template   
+
+### Removed
+ - internal JobHandler implementation
+
 ## [0.2.1] - 2021.04.07
 ### Removed
  - coverage analysis for unit_tests
