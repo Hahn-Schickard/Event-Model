@@ -2,7 +2,7 @@
 ### Removed
  - coverage analysis for unit_tests
  - coverage analysis for runner
- - Threadsafe_Containers dependancy 
+ - Threadsafe_Containers dependency 
  
 ### Changed 
  - EventSourceInterface to store shared_ptr<HandleEventCallback<EventType>> instead of <HandleEventCallback<EventType>
@@ -12,7 +12,7 @@
  - README.md to host example usage and link to conan wiki article
  - Doxyfile to add basic_usage.md 
  - AsyncEventSourceTests to stop premature EventListener destruction
- - main.md to contain correct proejct description
+ - main.md to contain correct project description
 
 ### Added
  - basic_usage.md to explain basic example
@@ -23,7 +23,7 @@
  - EventListeners to throw EventSourceIsNotInstantiated instead of std::invalid_argument
  - EventSourceInterface attach call to use a callback instead of EventListener pointer and return an id for the attached callback
  - EventListeners to bind handleEvent() method to a callback and attach it instead of this pointer
- - EventSourceInterface detatch method to use a callback id instead of this pointer
+ - EventSourceInterface detach method to use a callback id instead of this pointer
 
 ### Removed
  - Event_Model.hpp
