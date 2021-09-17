@@ -1,10 +1,14 @@
+## [0.3.1] - 2021.09.17
+### Added 
+ - Exception Handler to synced EventSource
+
 ## [0.3.0] - 2021.07.02
 ### Added
  - Threadsafe_Containers v0.3.1 dependency 
  - event id counter to AsyncEventSource, to enable ordered event dispatching
  - CalledBaseHandleEventImplementation exception to EventListenerInterface 
  - canNotifyAListener test case to AsyncEventSourceTests suite
- - notifiesOnlyLivingListiner test case to AsyncEventSourceTests suite
+ - notifiesOnlyLivingListener test case to AsyncEventSourceTests suite
  - canNotify2Listeners test case to AsyncEventSourceTests suite
  - canNotify3Listeners test case to AsyncEventSourceTests suite
  - canHandleExceptions test case to AsyncEventSourceTests suite
