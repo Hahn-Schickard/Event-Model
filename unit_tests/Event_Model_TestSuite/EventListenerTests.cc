@@ -11,7 +11,17 @@ using namespace std;
 using namespace Event_Model;
 
 class RegistrationTable : public EventSource<PersonEvent> {
+  void handleException(std::exception_ptr ex) {
+    if (ex) {
+      std::rethrow_exception(ex);
+    }
+  }
+
 public:
+  RegistrationTable()
+      : EventSource(bind(&RegistrationTable::handleException, this,
+                         placeholders::_1)) {}
+
   void registerPerson(string name) {
     notify(make_shared<PersonEvent>(name, PersonEventType::REGISTERED));
   }
