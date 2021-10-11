@@ -27,13 +27,14 @@ def generate_location(root_dir_loc, workspace_name, workspace_loc):
         utilities.logging_handler(ReturnCode.DIRECTORY_ERROR,
                                   os.path.join(workspace_loc, 'code_documentation', 'html'))
         status = False
-    code_coverage_loc = os.path.join(root_dir_loc, 'utility', 'code_coverage_report')
+    code_coverage_loc = os.path.join(root_dir_loc, 'code_coverage_report')
     if os.path.exists(code_coverage_loc):
         shutil.copytree(code_coverage_loc, os.path.join(
             workspace_loc, 'code_coverage'))
         utilities.logging_handler(ReturnCode.OK, "Everthing is working fine")
     else:
-        utilities.logging_handler(ReturnCode.DIRECTORY_ERROR, code_coverage_loc)
+        utilities.logging_handler(
+            ReturnCode.DIRECTORY_ERROR, code_coverage_loc)
         status = False
     return status
 
@@ -62,7 +63,8 @@ def generate_html(root_dir_loc, workspace_loc, project_name, project_version, ho
     status = False
     if os.path.exists(os.path.join(root_dir_loc, 'README.md')):
         create_about_html(root_dir_loc, workspace_loc)
-        create_header_html(workspace_loc, project_name, project_version, homepage)
+        create_header_html(workspace_loc, project_name,
+                           project_version, homepage)
         utilities.logging_handler(ReturnCode.OK, "Everthing is working fine")
         status = True
     else:
@@ -121,13 +123,15 @@ def generate_license_html(workspace_loc, root_dir_loc):
     with open(os.path.join(workspace_loc, 'license.html'), 'w', encoding="utf-8") as output_file:
         license_loc = os.path.join(root_dir_loc, 'LICENSE')
         if os.path.exists(license_loc):
-            license = markdown.markdown(open(license_loc, "r", encoding="utf-8").read())
+            license = markdown.markdown(
+                open(license_loc, "r", encoding="utf-8").read())
             output_file.writelines(license)
         else:
             output_file.writelines(markdown.markdown("No license"))
         notice_loc = os.path.join(root_dir_loc, 'NOTICE')
         if os.path.exists(notice_loc):
-            notice = markdown.markdown(open(notice_loc, "r", encoding="utf-8").read())
+            notice = markdown.markdown(
+                open(notice_loc, "r", encoding="utf-8").read())
             output_file.writelines(notice)
         else:
             output_file.writelines(markdown.markdown("No notices"))
@@ -147,11 +151,13 @@ def create_amalgam_website(root_dir_loc, project_name, project_version, workspac
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Arguments to use")
     parser.add_argument("homepage", type=str, help="project homepage")
-    parser.add_argument("-dv", "--dummyVersion", type=str, help="Test version of the project")
+    parser.add_argument("-dv", "--dummyVersion", type=str,
+                        help="Test version of the project")
     homepage = parser.parse_args().homepage
     dummy_project_version = parser.parse_args().dummyVersion
 
-    root_dir_loc = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    root_dir_loc = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), '..'))
     project_name = getProjectName.getProjectName(root_dir_loc)
     if dummy_project_version:
         project_version = dummy_project_version
