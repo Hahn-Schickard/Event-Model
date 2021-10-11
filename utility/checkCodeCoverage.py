@@ -11,7 +11,8 @@ def read_ignore_list(filename: str):
     if os.path.isfile(filename):
         with open(filename, 'r', encoding='utf-8') as file:
             ignore_list = file.readlines()
-            ignore_list = [ignore_pattern.strip() for ignore_pattern in ignore_list]
+            ignore_list = [ignore_pattern.strip()
+                           for ignore_pattern in ignore_list]
         return ignore_list
     else:
         utilities.logging_handler(ReturnCode.FILE_NOT_FOUND, filename)
@@ -44,28 +45,34 @@ def generate_coverage_report(name: str, build_directory: str):
         try:
             return_error = ""
             current_file_loc = os.path.dirname(os.path.realpath(__file__))
-            workspace_name = os.path.join(current_file_loc, "code_coverage_report")
+            workspace_name = os.path.join(
+                current_file_loc, "..", "code_coverage_report")
             output_file = os.path.join(workspace_name, "code_coverage.info")
             clean_directory(workspace_name)
             generate_covergae_file_output = subprocess.run([name, "--directory", build_directory, "--capture", "--output-file",
-                                 output_file, "-rc", "lcov_branch_coverage=1"], capture_output=True, text=True)
+                                                            output_file, "-rc", "lcov_branch_coverage=1"], capture_output=True, text=True)
             return_error += generate_covergae_file_output.stderr
-            ignore_list = read_ignore_list(current_file_loc + "/Coverage_Ignores.txt")
+            ignore_list = read_ignore_list(
+                current_file_loc + "/Coverage_Ignores.txt")
             if remove_ignore_pattern(ignore_list, name,
-                                  output_file, return_error):
-                print_code_coverage_results_output = subprocess.run([name, "--list", output_file], capture_output=True, text=True)
+                                     output_file, return_error):
+                print_code_coverage_results_output = subprocess.run(
+                    [name, "--list", output_file], capture_output=True, text=True)
                 if print_code_coverage_results_output.stdout:
                     print(print_code_coverage_results_output.stdout)
                     return_error += print_code_coverage_results_output.stderr
                     generate_coverage_result_website_output = subprocess.run(["genhtml", output_file, "--branch-coverage",
-                                         "--output-directory", workspace_name + "/"], capture_output=True, text=True)
+                                                                              "--output-directory", workspace_name + "/"], capture_output=True, text=True)
                     return_error += generate_coverage_result_website_output.stderr
-                    utilities.logging_handler(ReturnCode.OK, "Program executed without errors")
+                    utilities.logging_handler(
+                        ReturnCode.OK, "Program executed without errors")
                     status = True
                 else:
-                    utilities.logging_handler(ReturnCode.ERROR, "Code coverage output is empty")
+                    utilities.logging_handler(
+                        ReturnCode.ERROR, "Code coverage output is empty")
             else:
-                utilities.logging_handler(ReturnCode.ERROR, "Cant remove ignore pattern")
+                utilities.logging_handler(
+                    ReturnCode.ERROR, "Cant remove ignore pattern")
         except subprocess.CalledProcessError:
             utilities.logging_handler(ReturnCode.ERROR, return_error)
     else:
@@ -80,11 +87,13 @@ def run_target(runnable: bool, target: str, arguments: list):
             cmd_list = [target]
             for argument in arguments:
                 cmd_list.append(argument)
-            run_target_output = subprocess.run(cmd_list, capture_output=True, text=True)
+            run_target_output = subprocess.run(
+                cmd_list, capture_output=True, text=True)
             utilities.logging_handler(ReturnCode.OK, "Everything worked fine")
             status = True
         except subprocess.CalledProcessError:
-            utilities.logging_handler(ReturnCode.ERROR, run_target_output.stderr)
+            utilities.logging_handler(
+                ReturnCode.ERROR, run_target_output.stderr)
         except FileNotFoundError:
             utilities.logging_handler(ReturnCode.FILE_NOT_FOUND, target)
     return status
