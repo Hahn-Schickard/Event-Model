@@ -51,6 +51,9 @@ struct Vestibule : AsyncEventSource<PersonEvent> {
   void deregisterPerson(string name) {
     notify(make_shared<PersonEvent>(name, PersonEventType::DEREGISTERED));
   }
+
+  bool empty() { return !hasListeners(); }
+  size_t size() { return currentListenerCount(); }
 };
 
 class EventListenerMock : EventListenerInterface<PersonEvent> {
@@ -187,4 +190,14 @@ TEST_F(AsyncEventSourceTests, canHandleExceptionAndNormalEvent) {
   } catch (exception &ex) {
     FAIL() << "Caught an unhandled exception. Exception: " << ex.what() << endl;
   }
+}
+
+TEST_F(AsyncEventSourceTests, canGetSize) {
+  EXPECT_TRUE(vestibule->empty());
+  EXPECT_EQ(vestibule->size(), 0);
+
+  auto freiburg_booth = make_shared<EventListenerMock>(vestibule);
+  EXPECT_FALSE(vestibule->empty());
+  EXPECT_EQ(vestibule->size(), 1);
+  //@TODO: add multithread safety tests
 }
