@@ -23,6 +23,10 @@ protected:
     }
   }
 
+  bool hasListeners() { return !(listeners_.empty()); }
+
+  size_t currentListenerCount() { return listeners_.size(); }
+
 private:
   virtual std::size_t
   attach(HandleEventCallback<EventType> &&listener_callback) override {

@@ -112,6 +112,10 @@ protected:
     }
   }
 
+  bool hasListeners() { return !(listeners_.empty()); }
+
+  size_t currentListenerCount() { return listeners_.size(); }
+
 private:
   JobHandler job_handler_;
   std::thread job_handler_thread_;
