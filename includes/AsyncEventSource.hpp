@@ -95,11 +95,7 @@ public:
 
 protected:
   virtual void notify(EventPtr<EventType> event) override {
-    std::size_t event_no = 0;
-    {
-      std::lock_guard lock(synchronization);
-      event_no = next_event_no++;
-    }
+    std::size_t event_no = (*next_event_no.lock())++;
     for (auto i = listeners_.begin(); i != listeners_.end(); ++i) {
       auto completion_future =
           std::async(std::launch::async,
@@ -120,9 +116,9 @@ private:
   JobHandler job_handler_;
   std::thread job_handler_thread_;
   CalbackMap listeners_;
-  std::size_t next_event_no = 0;
+  Threadsafe::Resource<std::size_t> next_event_no
+    = Threadsafe::Resource<std::size_t>(0);
   std::size_t last_id = 0;
-  std::mutex synchronization;
 };
 
 template <typename EventType>
