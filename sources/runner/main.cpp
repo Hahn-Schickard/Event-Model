@@ -4,6 +4,7 @@
 #include <chrono>
 #include <functional>
 #include <iostream>
+#include <thread>
 
 using namespace std;
 using namespace Event_Model;
