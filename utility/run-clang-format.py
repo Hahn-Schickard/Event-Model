@@ -1,409 +1,297 @@
 #!/usr/bin/env python
-"""A wrapper script around clang-format, suitable for linting multiple files
-and to use for continuous integration.
+'''A simplified interface for clang-format utility
 
-This is an alternative API for the clang-format command line.
-It runs over multiple files and directories in parallel.
-A diff output is produced and a sensible exit code is returned.
-
-"""
-
-from __future__ import print_function, unicode_literals
+'''
 
 import argparse
-import codecs
-import difflib
-import fnmatch
-import io
-import errno
-import multiprocessing
-import os
-import signal
-import subprocess
 import sys
-import traceback
+import os
+import difflib
+import re
+from typing import List
+from utilities import run_process
+import json
 
-from functools import partial
+if sys.version_info < (3, 6):
+    raise RuntimeError("This package requires Python 3.6 or later")
 
-try:
-    from subprocess import DEVNULL  # py3k
-except ImportError:
-    DEVNULL = open(os.devnull, "wb")
-
-
-DEFAULT_EXTENSIONS = 'c,h,C,H,cpp,hpp,cc,hh,c++,h++,cxx,hxx'
-DEFAULT_CLANG_FORMAT_IGNORE = '.clang-format-ignore'
-
-
-class ExitStatus:
-    SUCCESS = 0
-    DIFF = 1
-    TROUBLE = 2
+VERBOSE = False
 
 
-def excludes_from_file(ignore_file):
-    excludes = []
-    try:
-        with io.open(ignore_file, 'r', encoding='utf-8') as f:
-            for line in f:
-                if line.startswith('#'):
-                    # ignore comments
-                    continue
-                pattern = line.rstrip()
-                if not pattern:
-                    # allow empty lines
-                    continue
-                excludes.append(pattern)
-    except EnvironmentError as e:
-        if e.errno != errno.ENOENT:
-            raise
-    return excludes
+def print_verbose(message: str):
+    if VERBOSE:
+        print(message)
 
 
-def list_files(files, recursive=False, extensions=None, exclude=None):
-    if extensions is None:
-        extensions = []
-    if exclude is None:
-        exclude = []
+def get_files_from_dir(dir_path: str, recursive: bool = False):
+    files = []
+    if os.path.isdir(dir_path):
+        print_verbose('Searching directory {}'.format(dir_path))
+        dir_items = [os.path.join(dir_path, item_path)
+                     for item_path in os.listdir(dir_path)]
+        for item in dir_items:
+            if recursive and os.path.isdir(item):
+                files.extend(get_files_from_dir(item))
+            if os.path.isfile(item):
+                files.append(item)
+        print_verbose('Found files {}'.format(files))
+        return files
+    else:
+        print('Could not find directory {} in {}'.format(dir, os.getcwd()))
+        sys.exit(False)
 
-    out = []
+
+def get_files(directories: List[str], recursive: bool = False):
+    files = []
+
+    for directory in directories:
+        files.extend(get_files_from_dir(
+            os.path.join(os.getcwd(), directory), recursive))
+
+    return files
+
+
+def get_ignored(ignored: str):
+    if ignored:
+        ignore_file = os.path.join(os.getcwd(), ignored)
+        if os.path.isfile(ignore_file):
+            with open(ignore_file) as file_stream:
+                ignored_files = []
+                for line in file_stream:
+                    line = line.rstrip()
+                    if line and not line.startswith('#'):
+                        ignored_files.append(line)
+                return ignored_files
+        elif VERBOSE:
+            print('{} not found'.format(ignore_file))
+    elif VERBOSE:
+        print('No ignore file specified')
+
+
+def filter_ignored(files: List[str], file_types: str, ignored: str, pattern: str):
+    ignored_files = get_ignored(ignored)
+    file_types = file_types.split(',')
+
     for file in files:
-        if recursive and os.path.isdir(file):
-            for dirpath, dnames, fnames in os.walk(file):
-                fpaths = [os.path.join(dirpath, fname) for fname in fnames]
-                for pattern in exclude:
-                    # os.walk() supports trimming down the dnames list
-                    # by modifying it in-place,
-                    # to avoid unnecessary directory listings.
-                    dnames[:] = [
-                        x for x in dnames
-                        if
-                        not fnmatch.fnmatch(os.path.join(dirpath, x), pattern)
-                    ]
-                    fpaths = [
-                        x for x in fpaths if not fnmatch.fnmatch(x, pattern)
-                    ]
-                for f in fpaths:
-                    ext = os.path.splitext(f)[1][1:]
-                    if ext in extensions:
-                        out.append(f)
-        else:
-            out.append(file)
-    return out
+        if list(filter(file.endswith, file_types)) == []:
+            print_verbose(
+                'Ignorring file {} since it`s type is not supported'.format(file))
+            files.remove(file)
+        if ignored_files and file in ignored_files:
+            print_verbose(
+                'Ignorring file {}, due to it being listed in {}'.format(file, ignored))
+        if pattern and re.match(pattern, file):
+            print_verbose(
+                'Ignorring file {}, due to it matching RegEx {}'.format(file, pattern))
+            files.remove(file)
+
+    return files
 
 
-def make_diff(file, original, reformatted):
-    return list(
-        difflib.unified_diff(
-            original,
-            reformatted,
-            fromfile='{}\t(original)'.format(file),
-            tofile='{}\t(reformatted)'.format(file),
-            n=3))
+def format_file(executable: str, file: str, formatter_args: List[str] = []):
+    args = []
+    for argument in formatter_args:
+        args.append(argument)
+    args.append(file)
+    print_verbose('Running {} {}'.format(executable, ' '.join(args)))
+    process = run_process(
+        executable, args, throw_on_failure=False)
+    if process.stderr:
+        raise RuntimeError('Running {} {} returned an unhandled error: {}'.format(
+            executable, ' '.join(args), process.stderr))
+    return process.stdout.splitlines(keepends=True)
 
 
-class DiffError(Exception):
-    def __init__(self, message, errs=None):
-        super(DiffError, self).__init__(message)
-        self.errs = errs or []
+def get_diff(original_file: str, formatted: List[str]):
+    with open(original_file) as file_stream:
+        original = file_stream.readlines()
+    differences = difflib.unified_diff(
+        formatted, original, fromfile='formmated', tofile='original')
+    return ''.join(list(differences))
 
 
-class UnexpectedError(Exception):
-    def __init__(self, message, exc=None):
-        super(UnexpectedError, self).__init__(message)
-        self.formatted_traceback = traceback.format_exc()
-        self.exc = exc
+def print_diff(differences: List[str], original_file: str):
+    print('{} needs to be formated'.format(original_file))
+    if VERBOSE:
+        print(differences)
 
 
-def run_clang_format_diff_wrapper(args, file):
-    try:
-        ret = run_clang_format_diff(args, file)
-        return ret
-    except DiffError:
-        raise
-    except Exception as e:
-        raise UnexpectedError('{}: {}: {}'.format(file, e.__class__.__name__,
-                                                  e), e)
+def save_formatted(formatted: List[str], formatted_filename: str, original_filename: str):
+    if formatted:
+        fixes_dir = 'clang-format-fixes'
+        if not os.path.isdir(fixes_dir):
+            os.mkdir(fixes_dir)
+        fixes_path = os.path.join(fixes_dir, formatted_filename)
+        with open(fixes_path, 'w') as fixes:
+            print_verbose(
+                'Saving formmatter suggestions to {} file'.format(fixes_path))
+            fixes.writelines(formatted)
 
+        formated_files_manifest_path = os.path.join(
+            fixes_dir, 'formatted_files.json')
+        formated_files = {}
+        if os.path.isfile(formated_files_manifest_path):
+            with open(formated_files_manifest_path, 'r') as formated_files_json:
+                formated_files = json.load(formated_files_json)
 
-def run_clang_format_diff(args, file):
-    try:
-        with io.open(file, 'r', encoding='utf-8') as f:
-            original = f.readlines()
-    except IOError as exc:
-        raise DiffError(str(exc))
-
-    if args.in_place:
-        invocation = [args.clang_format_executable, '-i', file]
+        relative_original_path = os.path.relpath(original_filename)
+        if not relative_original_path in formated_files:
+            print_verbose('Adding {} file to fixes manifest {}'.format(
+                fixes_path, formated_files_manifest_path))
+            formated_files[relative_original_path] = fixes_path
+        with open(formated_files_manifest_path, 'w') as formated_files_json:
+            json.dump(formated_files, formated_files_json)
     else:
-        invocation = [args.clang_format_executable, file]
-
-    if args.style:
-        invocation.extend(['--style', args.style])
-
-    if args.dry_run:
-        print(" ".join(invocation))
-        return [], []
-
-    # Use of utf-8 to decode the process output.
-    #
-    # Hopefully, this is the correct thing to do.
-    #
-    # It's done due to the following assumptions (which may be incorrect):
-    # - clang-format will returns the bytes read from the files as-is,
-    #   without conversion, and it is already assumed that the files use utf-8.
-    # - if the diagnostics were internationalized, they would use utf-8:
-    #   > Adding Translations to Clang
-    #   >
-    #   > Not possible yet!
-    #   > Diagnostic strings should be written in UTF-8,
-    #   > the client can translate to the relevant code page if needed.
-    #   > Each translation completely replaces the format string
-    #   > for the diagnostic.
-    #   > -- http://clang.llvm.org/docs/InternalsManual.html#internals-diag-translation
-    #
-    # It's not pretty, due to Python 2 & 3 compatibility.
-    encoding_py3 = {}
-    if sys.version_info[0] >= 3:
-        encoding_py3['encoding'] = 'utf-8'
-
-    try:
-        proc = subprocess.Popen(
-            invocation,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            universal_newlines=True,
-            **encoding_py3)
-    except OSError as exc:
-        raise DiffError(
-            "Command '{}' failed to start: {}".format(
-                subprocess.list2cmdline(invocation), exc
-            )
-        )
-    proc_stdout = proc.stdout
-    proc_stderr = proc.stderr
-    if sys.version_info[0] < 3:
-        # make the pipes compatible with Python 3,
-        # reading lines should output unicode
-        encoding = 'utf-8'
-        proc_stdout = codecs.getreader(encoding)(proc_stdout)
-        proc_stderr = codecs.getreader(encoding)(proc_stderr)
-    # hopefully the stderr pipe won't get full and block the process
-    outs = list(proc_stdout.readlines())
-    errs = list(proc_stderr.readlines())
-    proc.wait()
-    if proc.returncode:
-        raise DiffError(
-            "Command '{}' returned non-zero exit status {}".format(
-                subprocess.list2cmdline(invocation), proc.returncode
-            ),
-            errs,
-        )
-    if args.in_place:
-        return [], errs
-    return make_diff(file, original, outs), errs
+        raise RuntimeError('Given file {} has no formatting suggestions to save for file {}'.format(
+            formatted_filename, original_filename))
 
 
-def bold_red(s):
-    return '\x1b[1m\x1b[31m' + s + '\x1b[0m'
+def do_formatting(clang_format_exe: str, save_as: str, directories: List[str], recursive: bool, file_types: str, ignored: str, ignore_pattern: str):
+    files = get_files(directories, recursive)
+    files = filter_ignored(files, file_types, ignored, ignore_pattern)
 
+    if not files:
+        raise RuntimeError('No files found')
 
-def colorize(diff_lines):
-    def bold(s):
-        return '\x1b[1m' + s + '\x1b[0m'
+    formatter_args = []
+    if save_as == 'in_place':
+        print_verbose(
+            'Applying formatting changes in place, instead of generating separate fix files')
+        formatter_args.append('-i')
+    if os.path.isfile(os.path.join(os.getcwd(), '.clang-format')):
+        print_verbose(
+            'Using .clang-format configuration file in current working directory {}'.format(os.getcwd()))
+        formatter_args.append('-style=file')
 
-    def cyan(s):
-        return '\x1b[36m' + s + '\x1b[0m'
-
-    def green(s):
-        return '\x1b[32m' + s + '\x1b[0m'
-
-    def red(s):
-        return '\x1b[31m' + s + '\x1b[0m'
-
-    for line in diff_lines:
-        if line[:4] in ['--- ', '+++ ']:
-            yield bold(line)
-        elif line.startswith('@@ '):
-            yield cyan(line)
-        elif line.startswith('+'):
-            yield green(line)
-        elif line.startswith('-'):
-            yield red(line)
+    fixed_files = []
+    for original in files:
+        formatted_file = format_file(
+            clang_format_exe, original, formatter_args=formatter_args)
+        diff = get_diff(original, formatted_file)
+        if diff:
+            print_diff(diff, original)
+            if not save_as == 'in_place':
+                output_filename = str()
+                if save_as == 'diff_file':
+                    output_filename = os.path.splitext(
+                        os.path.basename(original))[0] + '.diff'
+                    save_formatted(diff, output_filename, original)
+                elif save_as == 'formatted_file':
+                    filename_tuple = os.path.splitext(
+                        os.path.basename(original))
+                    output_filename = filename_tuple[0] + \
+                        '_formatted' + filename_tuple[1]
+                    save_formatted(formatted_file, output_filename, original)
+                else:
+                    raise NotImplementedError(
+                        'Argument save_as value {} is not supported'.format(save_as))
+                fixed_files.append(output_filename)
+            else:
+                fixed_files.append(original)
         else:
-            yield line
+            print_verbose('File {} does not need formatting'.format(original))
 
+    if len(fixed_files) == 0:
+        print('No files were formatted')
+        return None
 
-def print_diff(diff_lines, use_color):
-    if use_color:
-        diff_lines = colorize(diff_lines)
-    if sys.version_info[0] < 3:
-        sys.stdout.writelines((l.encode('utf-8') for l in diff_lines))
+    return_message = str(len(fixed_files))
+    if not save_as == 'in_place':
+        return_message += (' file needs ' if len(fixed_files)
+                           == 1 else ' files need ')
+        return_message += 'to be formatted. Formatting suggestions can be found at ' + \
+            os.path.join(os.getcwd(), 'clang-format-fixes') + os.sep
+        return return_message
     else:
-        sys.stdout.writelines(diff_lines)
+        return_message += (' file ' if len(fixed_files)
+                           == 1 else ' files  ')
+        return_message += 'have been formatted'
+        print(return_message)
 
 
-def print_trouble(prog, message, use_colors):
-    error_text = 'error:'
-    if use_colors:
-        error_text = bold_red(error_text)
-    print("{}: {} {}".format(prog, error_text, message), file=sys.stderr)
+def fix_files(fixes_dir: str):
+    fixes_manifest_json = os.path.join(fixes_dir, 'formatted_files.json')
+    if os.path.isfile(fixes_manifest_json):
+        with open(fixes_manifest_json, 'r') as fixes_json:
+            fixes_manifest = json.load(fixes_json)
+        for fixed_file in fixes_manifest:
+            if os.path.isfile(fixed_file):
+                fixes = fixes_manifest[fixed_file]
+                if os.path.splitext(os.path.basename(fixes))[1] != '.diff':
+                    with open(fixes) as formatted:
+                        changes = formatted.readlines()
+                    with open(fixed_file, 'w') as original:
+                        print_verbose(
+                            'Applying changes to file {} from file {}'.format(fixed_file, fixes))
+                        original.writelines(changes)
+                else:
+                    raise NotImplementedError(
+                        'Could not apply fixes from file {}. Applying fixes from a diff file is not yet supported!'.format(fixes))
+            else:
+                raise FileNotFoundError(
+                    'Could not find file {} in {}'.format(fixed_file, os.getcwd()))
+    else:
+        raise RuntimeError('Directory {} does not have fixes manifest file {}'.format(
+            fixes_dir, fixes_manifest_json))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        '--clang-format-executable',
-        metavar='EXECUTABLE',
-        help='path to the clang-format executable',
+        '--clang-format-exe',
+        metavar='executable',
+        help='clang-format executable name or location',
         default='clang-format')
+    DEFAULT_EXTENSIONS = 'c,h,C,H,cpp,hpp,cc,hh,c++,h++,cxx,hxx'
     parser.add_argument(
-        '--extensions',
-        help='comma separated list of file extensions (default: {})'.format(
+        '--file-types', metavar='file-types-list',
+        help='comma separated list of formattable file types (default {})'.format(
             DEFAULT_EXTENSIONS),
         default=DEFAULT_EXTENSIONS)
+    parser.add_argument('--dirs', metavar='directory-location',
+                        help='list of directories, seperated by space, that include formatable files', nargs='+', default=[])
     parser.add_argument(
         '-r',
         '--recursive',
         action='store_true',
-        help='run recursively over directories')
+        help='run recursively over given directories in --dir')
     parser.add_argument(
-        '-d',
-        '--dry-run',
+        '-v',
+        '--verbose',
         action='store_true',
-        help='just print the list of files')
+        help='verbose print all of the actions')
+    parser.add_argument('--fix', metavar='clang-format-fixes',
+                        help='uses specified fixes to apply externally gererated formatter changes')
     parser.add_argument(
-        '-i',
-        '--in-place',
-        action='store_true',
-        help='format file instead of printing differences')
-    parser.add_argument('files', metavar='file', nargs='+')
+        '--save-as',
+        default='formatted_file',
+        const='formatted_file',
+        nargs='?',
+        choices=['in_place', 'formatted_file', 'diff_file'],
+        help='Specifies how to save formatter changes.' +
+        'Choosing in_place applies formatter fixes in formatted file.' +
+        'Choosing formatted_file will save the entire formmated file as a new file appended with _formatted to it`s name.' +
+        'Choosing diff_file will save differences between the original file and formatted file in a separate .diff file')
     parser.add_argument(
-        '-q',
-        '--quiet',
-        action='store_true',
-        help="disable output, useful for the exit code")
+        '--ignore',
+        metavar='.clang-format-ignore',
+        default='',
+        help='specifies a file containing a list of files to ignore during clang-format')
     parser.add_argument(
-        '-j',
-        metavar='N',
-        type=int,
-        default=0,
-        help='run N clang-format jobs in parallel'
-        ' (default number of cpus + 1)')
-    parser.add_argument(
-        '--color',
-        default='auto',
-        choices=['auto', 'always', 'never'],
-        help='show colored diff (default: auto)')
-    parser.add_argument(
-        '-e',
-        '--exclude',
-        metavar='PATTERN',
-        action='append',
-        default=[],
-        help='exclude paths matching the given glob-like pattern(s)'
-        ' from recursive search')
-    parser.add_argument(
-        '--style',
-        help='formatting style to apply (LLVM, Google, Chromium, Mozilla, WebKit)')
-
+        '--ignore-pattern',
+        metavar='RegEx',
+        default='',
+        help='exclude files with names that match a given RegEx pattern')
     args = parser.parse_args()
+    global VERBOSE
+    VERBOSE = args.verbose
 
-    # use default signal handling, like diff return SIGINT value on ^C
-    # https://bugs.python.org/issue14229#msg156446
-    signal.signal(signal.SIGINT, signal.SIG_DFL)
-    try:
-        signal.SIGPIPE
-    except AttributeError:
-        # compatibility, SIGPIPE does not exist on Windows
-        pass
+    print_verbose(args)
+    if not args.fix:
+        return do_formatting(
+            args.clang_format_exe, args.save_as, args.dirs, args.recursive, args.file_types, args.ignore, args.ignore_pattern)
     else:
-        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
-
-    colored_stdout = False
-    colored_stderr = False
-    if args.color == 'always':
-        colored_stdout = True
-        colored_stderr = True
-    elif args.color == 'auto':
-        colored_stdout = sys.stdout.isatty()
-        colored_stderr = sys.stderr.isatty()
-
-    version_invocation = [args.clang_format_executable, str("--version")]
-    try:
-        subprocess.check_call(version_invocation, stdout=DEVNULL)
-    except subprocess.CalledProcessError as e:
-        print_trouble(parser.prog, str(e), use_colors=colored_stderr)
-        return ExitStatus.TROUBLE
-    except OSError as e:
-        print_trouble(
-            parser.prog,
-            "Command '{}' failed to start: {}".format(
-                subprocess.list2cmdline(version_invocation), e
-            ),
-            use_colors=colored_stderr,
-        )
-        return ExitStatus.TROUBLE
-
-    retcode = ExitStatus.SUCCESS
-
-    excludes = excludes_from_file(DEFAULT_CLANG_FORMAT_IGNORE)
-    excludes.extend(args.exclude)
-
-    files = list_files(
-        args.files,
-        recursive=args.recursive,
-        exclude=excludes,
-        extensions=args.extensions.split(','))
-
-    if not files:
-        return
-
-    njobs = args.j
-    if njobs == 0:
-        njobs = multiprocessing.cpu_count() + 1
-    njobs = min(len(files), njobs)
-
-    if njobs == 1:
-        # execute directly instead of in a pool,
-        # less overhead, simpler stacktraces
-        it = (run_clang_format_diff_wrapper(args, file) for file in files)
-        pool = None
-    else:
-        pool = multiprocessing.Pool(njobs)
-        it = pool.imap_unordered(
-            partial(run_clang_format_diff_wrapper, args), files)
-        pool.close()
-    while True:
-        try:
-            outs, errs = next(it)
-        except StopIteration:
-            break
-        except DiffError as e:
-            print_trouble(parser.prog, str(e), use_colors=colored_stderr)
-            retcode = ExitStatus.TROUBLE
-            sys.stderr.writelines(e.errs)
-        except UnexpectedError as e:
-            print_trouble(parser.prog, str(e), use_colors=colored_stderr)
-            sys.stderr.write(e.formatted_traceback)
-            retcode = ExitStatus.TROUBLE
-            # stop at the first unexpected error,
-            # something could be very wrong,
-            # don't process all files unnecessarily
-            if pool:
-                pool.terminate()
-            break
-        else:
-            sys.stderr.writelines(errs)
-            if outs == []:
-                continue
-            if not args.quiet:
-                print_diff(outs, use_color=colored_stdout)
-            if retcode == ExitStatus.SUCCESS:
-                retcode = ExitStatus.DIFF
-    if pool:
-        pool.join()
-    return retcode
+        fix_files(args.fix)
 
 
 if __name__ == '__main__':
