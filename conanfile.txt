@@ -1,6 +1,6 @@
 [requires]
 gtest/1.10.0
-Stoppable/0.2.2@hahn-schickard/stable
+Stoppable/0.2.3@hahn-schickard/stable
 Threadsafe_Containers/0.4.0@hahn-schickard/stable
 
 [generators]
