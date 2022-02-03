@@ -1,11 +1,18 @@
-## [0.3.2] - 2021.11.23
+## [0.3.2] - 2022.02.03
 ### Changed
  - Threadsafe_Containers to v0.4.0
  - AsyncEventSource sync mutex and event_no into Threadsafe::Resource<size_t> next_event_no
- 
+ - EventSource ctor to use EventSourceInterface ctor
+ - AsyncEventSource ctor to use EventSourceInterface ctor
+ - Stoppable to v0.2.3
+
 ### Added
  - bool hasListeners() to EventListenerInterface and it's implementations
  - size_t currentListenerCount() to EventListenerInterface and it's implementations
+ - ExceptionHandler functor to EventSourceInterface
+ - parametrized EventSourceInterface ctor to accept exception handler 
+ - default virtual EventSourceInterface dtor
+ - NOLINT markers for GTest macros
 
 ## [0.3.1] - 2021.10.11
 ### Added 
