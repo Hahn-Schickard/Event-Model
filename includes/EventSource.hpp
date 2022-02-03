@@ -8,9 +8,11 @@
 namespace Event_Model {
 template <typename EventType>
 struct EventSource : EventSourceInterface<EventType> {
-  using ExceptionHandler = std::function<void(std::exception_ptr)>;
+  using ExceptionHandler =
+      typename EventSourceInterface<EventType>::ExceptionHandler;
 
-  EventSource(ExceptionHandler handler) : handler_(handler) {}
+  EventSource(ExceptionHandler handler)
+      : EventSourceInterface<EventType>(handler) {}
 
 protected:
   virtual void notify(EventPtr<EventType> event) override {
@@ -18,7 +20,7 @@ protected:
       try {
         listener.second(event);
       } catch (...) {
-        handler_(std::current_exception());
+        this->handler_(std::current_exception());
       }
     }
   }
@@ -43,7 +45,6 @@ private:
     }
   }
 
-  ExceptionHandler handler_;
   std::unordered_map<std::size_t, HandleEventCallback<EventType>> listeners_;
   std::size_t last_id = 0;
 };

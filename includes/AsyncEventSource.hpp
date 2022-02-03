@@ -82,8 +82,12 @@ private:
   }
 
 public:
-  AsyncEventSource(JobHandler::ExceptionHandler handler)
-      : job_handler_(JobHandler(handler)),
+  using ExceptionHandler =
+      typename EventSourceInterface<EventType>::ExceptionHandler;
+
+  AsyncEventSource(ExceptionHandler handler)
+      : EventSourceInterface<EventType>(handler),
+        job_handler_(JobHandler(this->handler_)),
         job_handler_thread_(
             std::thread([](Stoppable *_stoppable) { _stoppable->start(); },
                         &job_handler_)) {}
@@ -116,8 +120,8 @@ private:
   JobHandler job_handler_;
   std::thread job_handler_thread_;
   CalbackMap listeners_;
-  Threadsafe::Resource<std::size_t> next_event_no
-    = Threadsafe::Resource<std::size_t>(0);
+  Threadsafe::Resource<std::size_t> next_event_no =
+      Threadsafe::Resource<std::size_t>(0);
   std::size_t last_id = 0;
 };
 
