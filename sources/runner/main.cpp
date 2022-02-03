@@ -11,23 +11,23 @@ using namespace Event_Model;
 enum class LotteryEventType { WON, DISQUALIFIED };
 
 class LotteryEvent {
-  string name;
-  LotteryEventType event;
+  string name_;
+  LotteryEventType event_;
 
 public:
   LotteryEvent(string person_name, LotteryEventType event_type)
-      : name(move(person_name)), event(event_type) {}
+      : name_(move(person_name)), event_(event_type) {}
 
-  const string &getName() const { return name; }
-  LotteryEventType getEventType() const { return event; }
+  const string &getName() const { return name_; }
+  LotteryEventType getEventType() const { return event_; }
 
   string toString() const {
-    return name + " " +
-           (event == LotteryEventType::WON ? "Won" : "Disqualified");
+    return name_ + " " +
+           (event_ == LotteryEventType::WON ? "Won" : "Disqualified");
   }
 };
 
-void handleException(exception_ptr ex) {
+void handleException(const exception_ptr &ex) {
   try {
     if (ex) {
       rethrow_exception(ex);
@@ -38,18 +38,17 @@ void handleException(exception_ptr ex) {
 }
 
 struct Lottery : public AsyncEventSource<LotteryEvent> {
-  string winner_ = string();
-
   Lottery() : AsyncEventSource(bind(&handleException, placeholders::_1)) {
     cout << "~~~~~~~~~~~~ A New Lottery Has Started! ~~~~~~~~~~~~" << endl;
   }
 
+  // NOLINTNEXTLINE
   ~Lottery() {
     cout << "~~~~~~~~~~~~ The Lottery Has Ended! ~~~~~~~~~~~~" << endl;
     announceWinner();
   }
 
-  void setWinner(string name) { winner_ = name; }
+  void setWinner(string name) { winner_ = move(name); }
 
   void disqualify(string name) {
     cout << name << " has been disqualified for cheating." << endl;
@@ -67,6 +66,9 @@ struct Lottery : public AsyncEventSource<LotteryEvent> {
            << endl;
     }
   }
+
+private:
+  string winner_ = string();
 };
 
 class Player : public EventListenerInterface<LotteryEvent> {
@@ -74,8 +76,8 @@ protected:
   string name_;
 
 public:
-  Player(shared_ptr<Lottery> lottery, string name)
-      : EventListenerInterface(lottery), name_(name) {
+  Player(const shared_ptr<Lottery> &lottery, string name)
+      : EventListenerInterface(lottery), name_(move(name)) {
     cout << name_ << " : I am going to win this one!" << endl;
   }
 
@@ -99,11 +101,12 @@ public:
 
 class Cheater : public Player {
 public:
-  Cheater(shared_ptr<Lottery> lottery, string name) : Player(lottery, name) {
+  Cheater(const shared_ptr<Lottery> &lottery, string name)
+      : Player(lottery, move(name)) {
     cout << name_ << " : Lets make sure I wind this one!" << endl;
   }
 
-  void handleEvent(shared_ptr<LotteryEvent> event) override final {
+  void handleEvent(shared_ptr<LotteryEvent> event) final {
     if (event->getName() == name_) {
       if (event->getEventType() == LotteryEventType::DISQUALIFIED) {
         cout << name_ << " : Dammit, I was cought...." << endl;
@@ -121,10 +124,10 @@ public:
 
 class DisinterestedPlayer : public Player {
 public:
-  DisinterestedPlayer(shared_ptr<Lottery> lottery, string name)
-      : Player(lottery, name) {}
+  DisinterestedPlayer(const shared_ptr<Lottery> &lottery, string name)
+      : Player(lottery, move(name)) {}
 
-  void handleEvent(shared_ptr<LotteryEvent> event) override final {
+  void handleEvent(shared_ptr<LotteryEvent> event) final {
     this_thread::sleep_for(chrono::milliseconds(100));
     if (event->getName() == name_) {
       if (event->getEventType() == LotteryEventType::DISQUALIFIED) {
@@ -138,9 +141,10 @@ public:
 
 class Animal : public Player {
 public:
-  Animal(shared_ptr<Lottery> lottery, string name) : Player(lottery, name) {}
+  Animal(const shared_ptr<Lottery> &lottery, string name)
+      : Player(lottery, move(name)) {}
 
-  void handleEvent(shared_ptr<LotteryEvent> event) override final {
+  void handleEvent(shared_ptr<LotteryEvent> event) final {
     if (event->getEventType() != LotteryEventType::DISQUALIFIED) {
       if (event->getName() == name_) {
         throw runtime_error("Wait, animals can enter and win lotteries?");

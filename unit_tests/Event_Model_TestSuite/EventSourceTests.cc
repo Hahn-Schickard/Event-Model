@@ -10,7 +10,7 @@ using namespace std;
 using namespace Event_Model;
 
 class RegistrationTableMock : public EventSource<PersonEvent> {
-  void handleException(std::exception_ptr ex) {
+  void handleException(const std::exception_ptr &ex) {
     if (ex) {
       std::rethrow_exception(ex);
     }
@@ -25,19 +25,20 @@ public:
 
 class EventSourceTests : public ::testing::Test {
 protected:
-  void SetUp() override { table = make_shared<RegistrationTableMock>(); }
+  void SetUp() override { table_ = make_shared<RegistrationTableMock>(); }
 
-  shared_ptr<RegistrationTableMock> table;
+  shared_ptr<RegistrationTableMock> table_;
 };
 
 class ConventionBooth : public EventListenerInterface<PersonEvent> {
 public:
-  ConventionBooth(shared_ptr<RegistrationTableMock> table)
+  ConventionBooth(const shared_ptr<RegistrationTableMock> &table)
       : EventListenerInterface(table) {}
 
   void handleEvent(std::shared_ptr<PersonEvent>) override {}
 };
 
+// NOLINTNEXTLINE
 TEST(EventSourceExceptionTests, canThrowInvalidArgument) {
   auto non_existant_table = shared_ptr<RegistrationTableMock>();
 
@@ -45,6 +46,7 @@ TEST(EventSourceExceptionTests, canThrowInvalidArgument) {
                EventSourceIsNotInstantiated);
 }
 
+// NOLINTNEXTLINE
 TEST(EventSourceExceptionTests, canDetachFromDeadBroadcaster) {
   auto non_existant_table = make_shared<RegistrationTableMock>();
 

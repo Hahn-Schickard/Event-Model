@@ -11,7 +11,7 @@ using namespace std;
 using namespace Event_Model;
 
 class RegistrationTable : public EventSource<PersonEvent> {
-  void handleException(std::exception_ptr ex) {
+  void handleException(const std::exception_ptr &ex) {
     if (ex) {
       std::rethrow_exception(ex);
     }
@@ -32,7 +32,7 @@ public:
 
 class ConventionBoothMock : public EventListenerInterface<PersonEvent> {
 public:
-  ConventionBoothMock(shared_ptr<RegistrationTable> table)
+  ConventionBoothMock(const shared_ptr<RegistrationTable> &table)
       : EventListenerInterface(table) {}
 
   MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent>), (override));
@@ -41,41 +41,42 @@ public:
 class EventListenerTests : public ::testing::Test {
 protected:
   void SetUp() override {
-    table = make_shared<RegistrationTable>();
-    booth = make_shared<ConventionBoothMock>(table);
+    table_ = make_shared<RegistrationTable>();
+    booth_ = make_shared<ConventionBoothMock>(table_);
   }
 
-  shared_ptr<RegistrationTable> table;
-  shared_ptr<ConventionBoothMock> booth;
+  shared_ptr<RegistrationTable> table_;
+  shared_ptr<ConventionBoothMock> booth_;
 };
 
-MATCHER_P(EventPtrIsEqual, value, "") {
-  if (arg->getName() == value->getName() &&
-      arg->getEventType() == value->getEventType())
-    return true;
-  else
-    return false;
+MATCHER_P(EventPtrIsEqual, value,
+          "Check if given Event Ptr Values name and type are equal") {
+  return (arg->getName() == value->getName() &&
+          arg->getEventType() == value->getEventType());
 }
 
+// NOLINTNEXTLINE
 TEST_F(EventListenerTests, canNotifyOnRegistration) {
-  EXPECT_CALL(*booth, handleEvent(EventPtrIsEqual(make_shared<PersonEvent>(
-                          "Bob", PersonEventType::REGISTERED))))
+  EXPECT_CALL(*booth_, handleEvent(EventPtrIsEqual(make_shared<PersonEvent>(
+                           "Bob", PersonEventType::REGISTERED))))
       .Times(1);
 
-  table->registerPerson("Bob");
+  table_->registerPerson("Bob");
 }
 
+// NOLINTNEXTLINE
 TEST_F(EventListenerTests, canNotifyOnDeRegistration) {
-  EXPECT_CALL(*booth, handleEvent(EventPtrIsEqual(make_shared<PersonEvent>(
-                          "Bob", PersonEventType::DEREGISTERED))))
+  EXPECT_CALL(*booth_, handleEvent(EventPtrIsEqual(make_shared<PersonEvent>(
+                           "Bob", PersonEventType::DEREGISTERED))))
       .Times(1);
 
-  table->deregisterPerson("Bob");
+  table_->deregisterPerson("Bob");
 }
 
+// NOLINTNEXTLINE
 TEST_F(EventListenerTests, throwsExceptionOnBaseEventCall) {
-  auto base_listener = make_shared<EventListenerInterface<PersonEvent>>(table);
+  auto base_listener = make_shared<EventListenerInterface<PersonEvent>>(table_);
 
-  EXPECT_THROW(table->registerPerson("Bob"),
+  EXPECT_THROW(table_->registerPerson("Bob"),
                CalledBaseHandleEventImplementation);
 }
