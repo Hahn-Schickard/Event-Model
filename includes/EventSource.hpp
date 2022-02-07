@@ -25,9 +25,9 @@ protected:
     }
   }
 
-  bool hasListeners() { return !(listeners_.empty()); }
+  bool hasListeners() override { return !(listeners_.empty()); }
 
-  size_t currentListenerCount() { return listeners_.size(); }
+  size_t currentListenerCount() override { return listeners_.size(); }
 
 private:
   virtual std::size_t
