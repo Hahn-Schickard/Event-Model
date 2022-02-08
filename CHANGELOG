@@ -1,6 +1,6 @@
-## [0.3.2] - 2022.02.03
+## [0.3.2] - 2022.02.08
 ### Changed
- - Threadsafe_Containers to v0.4.0
+ - Threadsafe_Containers to v0.5.0
  - AsyncEventSource sync mutex and event_no into Threadsafe::Resource<size_t> next_event_no
  - EventSource ctor to use EventSourceInterface ctor
  - AsyncEventSource ctor to use EventSourceInterface ctor
@@ -13,6 +13,15 @@
  - parametrized EventSourceInterface ctor to accept exception handler 
  - default virtual EventSourceInterface dtor
  - NOLINT markers for GTest macros
+ 
+### Fixed
+ - missing <thread> include in conan/test_package/example.cpp
+ - missing <thread> include in main.cpp
+ - missing <thread> include in AsyncEventSourceTests.cc
+ - namining convention for main.cpp
+ - namining convention for AsyncEventSourceTests.cc
+ - namining convention for EvenntListenerTests.cc
+ - namining convention for EvenntSourceTests.cc
 
 ## [0.3.1] - 2021.10.11
 ### Added 
