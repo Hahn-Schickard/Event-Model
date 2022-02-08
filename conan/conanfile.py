@@ -40,7 +40,7 @@ class PackageConan(ConanFile):
     def requirements(self):
         if self.options.Multithreading:
             self.requires("Stoppable/0.2.3@hahn-schickard/stable")
-            self.requires("Threadsafe_Containers/0.4.1@hahn-schickard/stable")
+            self.requires("Threadsafe_Containers/0.5.0@hahn-schickard/stable")
 
     def set_name(self):
         content = load(os.path.join(self._source_subfolder, "CMakeLists.txt"))
