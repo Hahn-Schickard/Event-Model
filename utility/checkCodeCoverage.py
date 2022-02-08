@@ -5,13 +5,14 @@
 import os
 import shutil
 import argparse
-import sys
 from typing import List
 from utilities import run_process
+from utilities import is_installed
 
 
 def read_ignore_list(filename: str):
     if os.path.isfile(filename):
+        print('Reading ignored files from: {}'.format(filename))
         with open(filename, 'r', encoding='utf-8') as file:
             ignore_list = file.readlines()
             ignore_list = [ignore_pattern.strip()
@@ -23,15 +24,20 @@ def read_ignore_list(filename: str):
 
 def clean_directory(directory: str):
     if os.path.exists(directory):
+        print('Cleaning workdirectory at {}'.format(directory))
         shutil.rmtree(directory, ignore_errors=True)
     os.mkdir(directory)
 
 
 def remove_ignore_pattern(executable: str, output_file: str, ignore_list: List[str]):
     for ignore_pattern in ignore_list:
-        print("Ignoring filenames that fit: ", ignore_pattern, "pattern!")
-        run_process(executable, ["--remove", output_file,
-                                 ignore_pattern, "-o", output_file])
+        print('Ignoring filenames that fit: {} pattern'.format(ignore_pattern))
+        process = run_process(executable, ["--remove", output_file,
+                                           ignore_pattern, "-o", output_file], throw_on_failure=False)
+        if process.stderr:
+            print(process.stderr)
+        if process.stdout:
+            print(process.stdout)
 
 
 def generate_coverage_report(executable: str, build_directory: str):
@@ -39,6 +45,7 @@ def generate_coverage_report(executable: str, build_directory: str):
     workspace = os.path.join(cwd, "..", "code_coverage_report")
     output_file = os.path.join(workspace, "code_coverage.info")
     clean_directory(workspace)
+    print('Running {} at {}'.format(executable, build_directory))
     run_process(executable, ["--directory", build_directory, "--capture", "--output-file",
                              output_file, "-rc", "lcov_branch_coverage=1"], throw_on_failure=False)
     if os.path.isfile(output_file):
@@ -87,15 +94,10 @@ if __name__ == "__main__":
                         help="add an argument to the list of arguments, that are used by the target binary")
     args = parser.parse_args()
 
-    try:
-        if to_bool(args.runnable):
-            print('Running target {}{}'.format(args.target, args.arguments))
-            run_process(args.target, args.arguments)
-        generate_coverage_report("lcov", args.build_directory)
-    except Exception as exception:
-        exception_type = "{} exception occurred while trying to generate a coverage report.".format(
-            type(exception).__name__)
-        exception_message = "Exception states: {}".format(exception.args)
-        print(exception_type)
-        print(exception_message)
-        sys.exit(1)
+    if to_bool(args.runnable):
+        print('Running target {}{}'.format(args.target, args.arguments))
+        run_process(args.target, args.arguments)
+    print('Generating code coverage report based on build directory at {}'.format(
+        args.build_directory))
+    is_installed('lcov')
+    generate_coverage_report('lcov', args.build_directory)
