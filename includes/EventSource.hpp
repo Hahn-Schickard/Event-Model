@@ -14,6 +14,10 @@ struct EventSource : EventSourceInterface<EventType> {
   EventSource(ExceptionHandler handler)
       : EventSourceInterface<EventType>(handler) {}
 
+  bool hasListeners() override { return !(listeners_.empty()); }
+
+  size_t currentListenerCount() override { return listeners_.size(); }
+
 protected:
   virtual void notify(EventPtr<EventType> event) override {
     for (auto listener : listeners_) {
@@ -24,10 +28,6 @@ protected:
       }
     }
   }
-
-  bool hasListeners() override { return !(listeners_.empty()); }
-
-  size_t currentListenerCount() override { return listeners_.size(); }
 
   virtual std::size_t
   attach(HandleEventCallback<EventType> &&listener_callback) override {

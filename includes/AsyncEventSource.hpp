@@ -98,6 +98,10 @@ public:
     job_handler_thread_.join();
   }
 
+  bool hasListeners() override { return !(listeners_.empty()); }
+
+  size_t currentListenerCount() override { return listeners_.size(); }
+
 protected:
   virtual void notify(EventPtr<EventType> event) override {
     std::size_t event_no = (*next_event_no.lock())++;
@@ -112,10 +116,6 @@ protected:
       job_handler_.add(std::move(completion_future));
     }
   }
-
-  bool hasListeners() override { return !(listeners_.empty()); }
-
-  size_t currentListenerCount() override { return listeners_.size(); }
 
 private:
   JobHandler job_handler_;

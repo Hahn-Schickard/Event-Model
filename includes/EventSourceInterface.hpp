@@ -13,7 +13,11 @@ template <typename EventType> using EventPtr = std::shared_ptr<EventType>;
 // Forward declare EventListenerInterface so we can befriend it
 template <typename EventType> class EventListenerInterface;
 
-template <typename EventType> class EventSourceInterface {
+template <typename EventType> struct EventSourceInterface {
+  virtual bool hasListeners() = 0;
+
+  virtual size_t currentListenerCount() = 0;
+
 protected:
   virtual size_t attach(HandleEventCallback<EventType> &&listener_callback) = 0;
 
@@ -24,10 +28,6 @@ protected:
   EventSourceInterface(ExceptionHandler handler) : handler_(handler) {}
 
   virtual ~EventSourceInterface() = default;
-
-  virtual bool hasListeners() = 0;
-
-  virtual size_t currentListenerCount() = 0;
 
   virtual void notify(EventPtr<EventType> /*event*/) = 0;
 
