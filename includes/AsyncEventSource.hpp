@@ -66,6 +66,7 @@ private:
       Threadsafe::UnorderedMap<std::size_t, ThreadSafeCallback<EventType>>;
   using CalbackMapIterator = typename CalbackMap::iterator;
 
+protected:
   virtual std::size_t
   attach(HandleEventCallback<EventType> &&listener_callback) override {
     last_id++;

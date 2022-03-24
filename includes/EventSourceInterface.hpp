@@ -14,11 +14,11 @@ template <typename EventType> using EventPtr = std::shared_ptr<EventType>;
 template <typename EventType> class EventListenerInterface;
 
 template <typename EventType> class EventSourceInterface {
+protected:
   virtual size_t attach(HandleEventCallback<EventType> &&listener_callback) = 0;
 
   virtual void detach(size_t callback_id) = 0;
 
-protected:
   using ExceptionHandler = std::function<void(std::exception_ptr)>;
 
   EventSourceInterface(ExceptionHandler handler) : handler_(handler) {}
