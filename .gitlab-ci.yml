@@ -31,56 +31,33 @@ stages:
   artifacts:
     paths:
       - build/
+    expire_in: 1 days
 
 build:debian-buster:
   extends: .build
   image: ${DOCKER_REGISTRY}/hs-conan-debian-buster:2.0.0
-  cache: 
-    key: ${CI_PROJECT_ID}_buster_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 build:debian-bullseye:
   extends: .build
   image: ${DOCKER_REGISTRY}/hs-conan-debian-bullseye:2.0.0
-  cache: 
-    key: ${CI_PROJECT_ID}_bullseye_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 build:ubuntu-18.04:
   extends: .build
   image: ${DOCKER_REGISTRY}/hs-conan-ubuntu-18.04:2.0.0
-  cache: 
-    key: ${CI_PROJECT_ID}_ubuntu18_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 build:ubuntu-20.04:
   extends: .build
   image: ${DOCKER_REGISTRY}/hs-conan-ubuntu-20.04:2.0.0
-  cache: 
-    key: ${CI_PROJECT_ID}_ubuntu20_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 build:fedora-32:
   extends: .build
   image: ${DOCKER_REGISTRY}/hs-conan-fedora-32:2.0.0
-  cache: 
-    key: ${CI_PROJECT_ID}_fedora32_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 build:fedora-34:
   extends: .build
   image: 
     name: ${DOCKER_REGISTRY}/hs-conan-fedora-34:2.0.0
     entrypoint: ["/bin/sh", "-c"]
-  cache: 
-    key: ${CI_PROJECT_ID}_fedora34_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 .run_tests:
   extends: .setup
@@ -95,51 +72,32 @@ build:fedora-34:
   artifacts:
     paths:
       - build/
+    expire_in: 1 days
 
 run_tests:debian-buster:
   extends: .run_tests
   image: ${DOCKER_REGISTRY}/hs-conan-debian-buster:2.0.0
   needs: ["build:debian-buster"]
-  cache: 
-    key: ${CI_PROJECT_ID}_buster_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 run_tests:debian-bullseye:
   extends: .run_tests
   image: ${DOCKER_REGISTRY}/hs-conan-debian-bullseye:2.0.0
   needs: ["build:debian-bullseye"]
-  cache: 
-    key: ${CI_PROJECT_ID}_bullseye_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 run_tests:ubuntu-18.04:
   extends: .run_tests
   image: ${DOCKER_REGISTRY}/hs-conan-ubuntu-18.04:2.0.0
   needs: ["build:ubuntu-18.04"]
-  cache: 
-    key: ${CI_PROJECT_ID}_ubuntu18_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 run_tests:ubuntu-20.04:
   extends: .run_tests
   image: ${DOCKER_REGISTRY}/hs-conan-ubuntu-20.04:2.0.0
   needs: ["build:ubuntu-20.04"]
-  cache: 
-    key: ${CI_PROJECT_ID}_ubuntu20_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 run_tests:fedora-32:
   extends: .run_tests
   image: ${DOCKER_REGISTRY}/hs-conan-fedora-32:2.0.0
   needs: ["build:fedora-32"]
-  cache: 
-    key: ${CI_PROJECT_ID}_fedora32_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 run_tests:fedora-34:
   extends: .run_tests
@@ -147,10 +105,6 @@ run_tests:fedora-34:
     name: ${DOCKER_REGISTRY}/hs-conan-fedora-34:2.0.0
     entrypoint: ["/bin/sh", "-c"]
   needs: ["build:fedora-34"]
-  cache: 
-    key: ${CI_PROJECT_ID}_fedora34_cache
-    paths:
-      - ${CI_PROJECT_DIR}/.conan
 
 .analyze_memory_usage:
   extends: .setup
@@ -163,6 +117,7 @@ run_tests:fedora-34:
     name: "Commit:${CI_COMMIT_SHORT_SHA}_Debug_Valgrind_Results"
     paths:
       - valgrind-results.log
+    expire_in: 1 days
   rules:
     - if: '$RUN_VALGRIND == "true"'
   allow_failure: true
@@ -210,6 +165,7 @@ analyze_memory_usage:fedora-34:
     name: "Commit:${CI_COMMIT_SHORT_SHA}_Code_Coverage_Results"
     paths:
       - code_coverage_report/
+    expire_in: 1 days
 
 check_code_coverage:debian-buster:
   extends: .check_code_coverage
@@ -254,7 +210,7 @@ generate_autodoc:
     name: "Commit:${CI_COMMIT_SHORT_SHA}_Code_Documentation"
     paths:
       - docs/code_documentation/
-    expire_in: 30 days
+    expire_in: 1 days
   allow_failure: true
 
 .package:
@@ -293,5 +249,6 @@ pages:
   artifacts:
     paths:
       - public
+    expire_in: 1 days
   rules:
     - if: '$CI_COMMIT_TAG =~ /^Release_v/'
