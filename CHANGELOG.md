@@ -1,3 +1,9 @@
+## [0.3.3] - 2022.03.24
+### Changed
+ - CHANGELOG to use markdown encoding
+ - `attach()` and `detach()` methods access specifier for `EventSourceInterface`; `EventSource` and `AsyncEventSource` to protected
+ - `hasListeners()` and `currentListenerCount()` methods access specifier for `EventSourceInterface`; `EventSource` and `AsyncEventSource` to public
+
 ## [0.3.2] - 2022.02.08
 ### Changed
  - Threadsafe_Containers to v0.5.0
