@@ -27,7 +27,7 @@ private:
 
     ThreadSafeCallback() = delete;
 
-    ThreadSafeCallback(HandleEventCallback<Type> &&callback)
+    ThreadSafeCallback(HandleEventCallback<Type>&& callback)
         : callback_(std::move(callback)) {}
 
     void execute(std::shared_ptr<Type> argument, size_t event_id) {
@@ -35,9 +35,8 @@ private:
         // Blocks from executing the callback, until current event id matches
         // the given event id
         std::unique_lock execution_lock(next_event_mutex);
-        next_event_condition.wait(execution_lock, [this, event_id]() {
-          return current_event_id == event_id;
-        });
+        next_event_condition.wait(execution_lock,
+            [this, event_id]() { return current_event_id == event_id; });
       }
 
       try {
@@ -67,8 +66,8 @@ private:
   using CalbackMapIterator = typename CalbackMap::iterator;
 
 protected:
-  virtual std::size_t
-  attach(HandleEventCallback<EventType> &&listener_callback) override {
+  virtual std::size_t attach(
+      HandleEventCallback<EventType>&& listener_callback) override {
     last_id++;
     auto location = last_id;
     listeners_.emplace(location, std::move(listener_callback));
@@ -90,8 +89,8 @@ public:
       : EventSourceInterface<EventType>(handler),
         job_handler_(JobHandler(this->handler_)),
         job_handler_thread_(
-            std::thread([](Stoppable *_stoppable) { _stoppable->start(); },
-                        &job_handler_)) {}
+            std::thread([](Stoppable* _stoppable) { _stoppable->start(); },
+                &job_handler_)) {}
 
   virtual ~AsyncEventSource() {
     job_handler_.stop();
@@ -106,13 +105,13 @@ protected:
   virtual void notify(EventPtr<EventType> event) override {
     std::size_t event_no = (*next_event_no.lock())++;
     for (auto i = listeners_.begin(); i != listeners_.end(); ++i) {
-      auto completion_future =
-          std::async(std::launch::async,
-                     [](CalbackMapIterator handler, EventPtr<EventType> event,
-                        std::size_t event_no) {
-                       handler->second.execute(event, event_no);
-                     },
-                     i, event, event_no);
+      auto completion_future = std::async(
+          std::launch::async,
+          [](CalbackMapIterator handler, EventPtr<EventType> event,
+              std::size_t event_no) {
+            handler->second.execute(event, event_no);
+          },
+          i, event, event_no);
       job_handler_.add(std::move(completion_future));
     }
   }

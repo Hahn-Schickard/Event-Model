@@ -19,7 +19,7 @@ template <typename EventType> struct EventSourceInterface {
   virtual size_t currentListenerCount() = 0;
 
 protected:
-  virtual size_t attach(HandleEventCallback<EventType> &&listener_callback) = 0;
+  virtual size_t attach(HandleEventCallback<EventType>&& listener_callback) = 0;
 
   virtual void detach(size_t callback_id) = 0;
 

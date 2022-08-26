@@ -19,21 +19,21 @@ public:
   LotteryEvent(string person_name, LotteryEventType event_type)
       : name_(move(person_name)), event_(event_type) {}
 
-  const string &getName() const { return name_; }
+  const string& getName() const { return name_; }
   LotteryEventType getEventType() const { return event_; }
 
   string toString() const {
     return name_ + " " +
-           (event_ == LotteryEventType::WON ? "Won" : "Disqualified");
+        (event_ == LotteryEventType::WON ? "Won" : "Disqualified");
   }
 };
 
-void handleException(const exception_ptr &ex) {
+void handleException(const exception_ptr& ex) {
   try {
     if (ex) {
       rethrow_exception(ex);
     }
-  } catch (const exception &e) {
+  } catch (const exception& e) {
     cout << e.what() << endl;
   }
 }
@@ -77,7 +77,7 @@ protected:
   string name_;
 
 public:
-  Player(const shared_ptr<Lottery> &lottery, string name)
+  Player(const shared_ptr<Lottery>& lottery, string name)
       : EventListenerInterface(lottery), name_(move(name)) {
     cout << name_ << " : I am going to win this one!" << endl;
   }
@@ -102,7 +102,7 @@ public:
 
 class Cheater : public Player {
 public:
-  Cheater(const shared_ptr<Lottery> &lottery, string name)
+  Cheater(const shared_ptr<Lottery>& lottery, string name)
       : Player(lottery, move(name)) {
     cout << name_ << " : Lets make sure I wind this one!" << endl;
   }
@@ -125,7 +125,7 @@ public:
 
 class DisinterestedPlayer : public Player {
 public:
-  DisinterestedPlayer(const shared_ptr<Lottery> &lottery, string name)
+  DisinterestedPlayer(const shared_ptr<Lottery>& lottery, string name)
       : Player(lottery, move(name)) {}
 
   void handleEvent(shared_ptr<LotteryEvent> event) final {
@@ -142,7 +142,7 @@ public:
 
 class Animal : public Player {
 public:
-  Animal(const shared_ptr<Lottery> &lottery, string name)
+  Animal(const shared_ptr<Lottery>& lottery, string name)
       : Player(lottery, move(name)) {}
 
   void handleEvent(shared_ptr<LotteryEvent> event) final {

@@ -22,8 +22,8 @@ template <typename EventType> struct EventListenerInterface {
   EventListenerInterface(EventSourceInterfacePtr<EventType> source)
       : broadcaster_(source) {
     if (auto event_source = broadcaster_.lock()) {
-      auto callback = std::bind(&EventListenerInterface::handleEvent, this,
-                                std::placeholders::_1);
+      auto callback = std::bind(
+          &EventListenerInterface::handleEvent, this, std::placeholders::_1);
       callback_id_ = event_source->attach(std::move(callback));
     } else {
       throw EventSourceIsNotInstantiated();

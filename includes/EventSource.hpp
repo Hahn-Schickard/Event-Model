@@ -29,8 +29,8 @@ protected:
     }
   }
 
-  virtual std::size_t
-  attach(HandleEventCallback<EventType> &&listener_callback) override {
+  virtual std::size_t attach(
+      HandleEventCallback<EventType>&& listener_callback) override {
     last_id++;
     auto location = last_id;
     listeners_.emplace(location, listener_callback);

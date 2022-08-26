@@ -35,7 +35,7 @@ TEST(CallbackTest, canCall) {
   exception_ptr eptr;
   try {
     throw runtime_error("");
-  } catch (const exception &e) {
+  } catch (const exception& e) {
     eptr = std::current_exception(); // capture
   }
 
@@ -44,8 +44,8 @@ TEST(CallbackTest, canCall) {
 
 struct Vestibule : AsyncEventSource<PersonEvent> {
   Vestibule(shared_ptr<ExceptionHandlerInterface> handler)
-      : AsyncEventSource(bind(&ExceptionHandlerInterface::handle, handler,
-                              placeholders::_1)) {}
+      : AsyncEventSource(bind(
+            &ExceptionHandlerInterface::handle, handler, placeholders::_1)) {}
 
   void registerPerson(string name) {
     notify(make_shared<PersonEvent>(name, PersonEventType::REGISTERED));
@@ -60,7 +60,7 @@ struct Vestibule : AsyncEventSource<PersonEvent> {
 
 class EventListenerMock : EventListenerInterface<PersonEvent> {
 public:
-  EventListenerMock(const shared_ptr<Vestibule> &event_source)
+  EventListenerMock(const shared_ptr<Vestibule>& event_source)
       : EventListenerInterface(event_source) {}
 
   MOCK_METHOD(void, handleEvent, (shared_ptr<PersonEvent>), (override));
@@ -72,7 +72,7 @@ protected:
     try {
       exception_handler_ = make_shared<MockExceptionHandler>();
       vestibule_ = make_shared<Vestibule>(exception_handler_);
-    } catch (exception &ex) {
+    } catch (exception& ex) {
       cerr << "Caught an unhandled exception while initializing tests "
               "fixture. Exception: "
            << ex.what() << endl;
@@ -93,7 +93,7 @@ TEST_F(AsyncEventSourceTests, canNotifyAListener) {
 
     vestibule_->registerPerson("Steve");
     vestibule_.reset();
-  } catch (exception &ex) {
+  } catch (exception& ex) {
     FAIL() << "Caught an unhandled exception. Exception: " << ex.what() << endl;
   }
 }
@@ -113,7 +113,7 @@ TEST_F(AsyncEventSourceTests, notifiesOnlyLivingListiner) {
     pozdam_booth.reset();
     vestibule_->registerPerson("Steve");
     vestibule_.reset();
-  } catch (exception &ex) {
+  } catch (exception& ex) {
     FAIL() << "Caught an unhandled exception. Exception: " << ex.what() << endl;
   }
 }
@@ -130,7 +130,7 @@ TEST_F(AsyncEventSourceTests, canNotify2Listeners) {
 
     vestibule_->registerPerson("Steve");
     vestibule_.reset();
-  } catch (exception &ex) {
+  } catch (exception& ex) {
     FAIL() << "Caught an unhandled exception. Exception: " << ex.what() << endl;
   }
 }
@@ -149,7 +149,7 @@ TEST_F(AsyncEventSourceTests, canNotify3Listeners) {
 
     vestibule_->registerPerson("Steve");
     vestibule_.reset();
-  } catch (exception &ex) {
+  } catch (exception& ex) {
     FAIL() << "Caught an unhandled exception. Exception: " << ex.what() << endl;
   }
 }
@@ -170,7 +170,7 @@ TEST_F(AsyncEventSourceTests, canHandleExceptions) {
     vestibule_->registerPerson("Steve");
 
     vestibule_.reset();
-  } catch (exception &ex) {
+  } catch (exception& ex) {
     FAIL() << "Caught an unhandled exception. Exception: " << ex.what() << endl;
   }
 }
@@ -195,7 +195,7 @@ TEST_F(AsyncEventSourceTests, canHandleExceptionAndNormalEvent) {
     vestibule_->registerPerson("Dave");
 
     vestibule_.reset();
-  } catch (exception &ex) {
+  } catch (exception& ex) {
     FAIL() << "Caught an unhandled exception. Exception: " << ex.what() << endl;
   }
 }
