@@ -25,8 +25,8 @@ First, lets create an event source, which generates events. To do so we need to 
 struct StringBroadcaster : Event_Model::EventSource<std::string> {
   StringBroadcaster() : EventSource() {}
 
-  void broadcast(std::string message) { 
-    notify(std::make_shared<std::string>(message)); 
+  void broadcast(std::string message) {
+    notify(std::make_shared<std::string>(message));
   }
 };
 ```
