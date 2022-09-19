@@ -13,10 +13,10 @@ class PackageConan(ConanFile):
     requires = []
     settings = "os", "compiler", "build_type", "arch"
     options = {"shared": [True, False],
-               "fPIC": [True, False]}
+               "fPIC": [True, False],
                "Multithreading": [True, False]}
     default_options = {"shared": True,
-                       "fPIC": True}
+                       "fPIC": True,
                        "Multithreading": True}
     default_user = "Hahn-Schickard"
     exports_sources = [
