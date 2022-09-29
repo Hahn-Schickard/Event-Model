@@ -1,3 +1,9 @@
+## [0.3.4] - 2022.09.29
+### Changed
+ - Threadsafe_Containers to v0.6.0
+ - Contribution guide
+ - code formatting rules
+
 ## [0.3.3] - 2022.03.24
 ### Changed
  - CHANGELOG to use markdown encoding
