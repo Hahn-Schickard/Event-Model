@@ -19,14 +19,14 @@ public:
   PersonEvent(std::string person_name, PersonEventType event_type)
       : name(move(person_name)), event(event_type) {}
 
-  bool operator==(const PersonEvent &comparison) {
+  bool operator==(const PersonEvent& comparison) {
     if (name == comparison.name && event == comparison.event)
       return true;
     else
       return false;
   }
 
-  const std::string &getName() const { return name; }
+  const std::string& getName() const { return name; }
   PersonEventType getEventType() const { return event; }
 };
 
@@ -35,7 +35,7 @@ void handleException(exception_ptr ex) {
     if (ex) {
       rethrow_exception(ex);
     }
-  } catch (const exception &e) {
+  } catch (const exception& e) {
     cout << e.what() << endl;
   }
 }
@@ -72,8 +72,11 @@ int main() {
 
     vestibule->registerPerson("Steve");
     this_thread::sleep_for(10ms);
-  } catch (exception &ex) {
+  } catch (exception& ex) {
     cerr << "Caught an unhandled exception: " << ex.what() << endl;
+    cer << "Integration test failed." << endl;
+    return EXIT_FAILURE;
   }
+  cout << "Integration test successful." << endl;
   return EXIT_SUCCESS;
 }
