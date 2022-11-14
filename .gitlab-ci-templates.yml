@@ -21,7 +21,7 @@ stages:
   tags:
     - conan
   script:
-    - pip3 install --upgrade conan
+    - pip3 install -U conan==1.53.0
     - conan remote add upload_repo ${CONAN_REMOTE}
     - mkdir build
     - cd build
@@ -82,6 +82,7 @@ stages:
 
 .lint:
   extends: .setup
+  dependencies: null
   stage: check
   tags:
     - conan
@@ -98,6 +99,7 @@ stages:
 
 .document:
   stage: document
+  dependencies: null
   tags:
     - conan
   script:
@@ -110,16 +112,17 @@ stages:
 
 .package:
   stage: package
+  dependencies: null
   tags:
     - conan
   before_script:
-    - pip3 install --upgrade conan
+    - pip3 install -U conan==1.53.0
     - conan remote add upload_repo ${CONAN_REMOTE}
     - PROJECT_NAME=$(python3 ./utility/.getProjectName.py)
   script:
     - VERSION=$(python3 ./utility/.getVersionFromTag.py)
-    - conan create ./conan/ ${VERSION}@hahn-schickard/stable --build=missing
-    - conan upload ${PROJECT_NAME}/${VERSION}@hahn-schickard/stable -r upload_repo
+    - conan create . ${VERSION}@hahn-schickard/stable --build=missing
+    - conan upload ${PROJECT_NAME}/${VERSION}@hahn-schickard/stable -r upload_repo --all
   rules:
     - if: '$CI_COMMIT_TAG =~ /^Release_v/'
 
