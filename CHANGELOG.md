@@ -1,3 +1,11 @@
+# Changelog
+## [0.3.5] - 2022.11.16
+### Changed
+ - conan packaging recipe
+ - gtest dependency to fuzzy v1.11
+ - Threadsafe_Containers dependency to fuzzy v0.6
+ - Stoppable dependency to fuzzy v0.2
+
 ## [0.3.4] - 2022.09.29
 ### Changed
  - Threadsafe_Containers to v0.6.0
