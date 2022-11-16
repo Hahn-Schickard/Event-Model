@@ -74,7 +74,7 @@ int main() {
     this_thread::sleep_for(10ms);
   } catch (exception& ex) {
     cerr << "Caught an unhandled exception: " << ex.what() << endl;
-    cer << "Integration test failed." << endl;
+    cerr << "Integration test failed." << endl;
     return EXIT_FAILURE;
   }
   cout << "Integration test successful." << endl;
