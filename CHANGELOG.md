@@ -1,4 +1,8 @@
 # Changelog
+## [0.3.6] - 2023.03.31
+### Changed
+ - Threadsafe_Containers dependency to fuzzy v0.7
+
 ## [0.3.5] - 2022.11.16
 ### Changed
  - conan packaging recipe
