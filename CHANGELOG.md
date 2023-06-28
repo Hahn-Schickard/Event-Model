@@ -1,4 +1,8 @@
 # Changelog
+## [0.3.7] - 2023.06.28
+### Changed
+ - Threadsafe_Containers dependency to fuzzy v0.8
+
 ## [0.3.6] - 2023.03.31
 ### Changed
  - Threadsafe_Containers dependency to fuzzy v0.7
