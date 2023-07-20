@@ -13,7 +13,8 @@ target_sources(${THIS} PRIVATE
 )
 
 target_link_libraries(${THIS} PUBLIC
-                              GTest::GTest
+                              GTest::gtest
+                              GTest::gmock
                               Event_Model_Pattern
 )
 
