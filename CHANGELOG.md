@@ -4,6 +4,7 @@
  - conan recipe to use conan v2 syntax
  - CMake requirement to 3.24
  - conan cmake integration to use conan v2 engine
+ - `EventListenerInterface::ExceptionHandler` to accept `const std::exception_ptr&` by default 
 
 ## [0.3.7] - 2023.06.28
 ### Changed
