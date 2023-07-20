@@ -43,14 +43,14 @@ TEST(CallbackTest, canCall) {
 }
 
 struct Vestibule : AsyncEventSource<PersonEvent> {
-  Vestibule(shared_ptr<ExceptionHandlerInterface> handler)
+  Vestibule(const shared_ptr<ExceptionHandlerInterface>& handler)
       : AsyncEventSource(bind(
             &ExceptionHandlerInterface::handle, handler, placeholders::_1)) {}
 
-  void registerPerson(string name) {
+  void registerPerson(const string& name) {
     notify(make_shared<PersonEvent>(name, PersonEventType::REGISTERED));
   }
-  void deregisterPerson(string name) {
+  void deregisterPerson(const string& name) {
     notify(make_shared<PersonEvent>(name, PersonEventType::DEREGISTERED));
   }
 
@@ -106,7 +106,7 @@ TEST_F(AsyncEventSourceTests, notifiesOnlyLivingListiner) {
 
     EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_))
         .WillOnce(
-            [](shared_ptr<PersonEvent>) { this_thread::sleep_for(10ms); });
+            [](const shared_ptr<PersonEvent>&) { this_thread::sleep_for(10ms); });
     EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(0);
     EXPECT_CALL(*exception_handler_, handle(::testing::_)).Times(0);
 

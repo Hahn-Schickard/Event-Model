@@ -10,6 +10,7 @@ using namespace std;
 using namespace Event_Model;
 
 class RegistrationTableMock : public EventSource<PersonEvent> {
+  // NOLINTNEXTLINE(readability-convert-member-functions-to-static)
   void handleException(const std::exception_ptr& ex) {
     if (ex) {
       std::rethrow_exception(ex);
@@ -18,7 +19,7 @@ class RegistrationTableMock : public EventSource<PersonEvent> {
 
 public:
   RegistrationTableMock()
-      : EventSource(bind(
+      : EventSource(std::bind(
             &RegistrationTableMock::handleException, this, placeholders::_1)) {}
   MOCK_METHOD(void, notify, (std::shared_ptr<PersonEvent>), (override));
 };

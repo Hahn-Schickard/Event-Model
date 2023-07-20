@@ -20,13 +20,13 @@ class RegistrationTable : public EventSource<PersonEvent> {
 public:
   RegistrationTable()
       : EventSource(
-            bind(&RegistrationTable::handleException, this, placeholders::_1)) {
+            std::bind(&RegistrationTable::handleException, this, placeholders::_1)) {
   }
 
-  void registerPerson(string name) {
+  void registerPerson(const string& name) {
     notify(make_shared<PersonEvent>(name, PersonEventType::REGISTERED));
   }
-  void deregisterPerson(string name) {
+  void deregisterPerson(const string& name) {
     notify(make_shared<PersonEvent>(name, PersonEventType::DEREGISTERED));
   }
 };

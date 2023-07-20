@@ -23,7 +23,7 @@ protected:
 
   virtual void detach(size_t callback_id) = 0;
 
-  using ExceptionHandler = std::function<void(std::exception_ptr)>;
+  using ExceptionHandler = std::function<void(const std::exception_ptr&)>;
 
   EventSourceInterface(ExceptionHandler handler) : handler_(handler) {}
 

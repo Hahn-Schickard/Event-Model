@@ -51,7 +51,7 @@ struct Lottery : public AsyncEventSource<LotteryEvent> {
 
   void setWinner(string name) { winner_ = move(name); }
 
-  void disqualify(string name) {
+  void disqualify(const string& name) {
     cout << name << " has been disqualified for cheating." << endl;
     notify(make_shared<LotteryEvent>(name, LotteryEventType::DISQUALIFIED));
   }
@@ -129,7 +129,7 @@ public:
       : Player(lottery, move(name)) {}
 
   void handleEvent(shared_ptr<LotteryEvent> event) final {
-    this_thread::sleep_for(chrono::milliseconds(100));
+    this_thread::sleep_for(100ms);
     if (event->getName() == name_) {
       if (event->getEventType() == LotteryEventType::DISQUALIFIED) {
         cout << name_ << " : Disqualified from what?" << endl;
@@ -155,6 +155,7 @@ public:
 };
 
 int main() {
+  try{
   { // scoped setup to showcase memory cleanup from smart ptrs
     auto start = chrono::high_resolution_clock::now();
 
@@ -162,7 +163,7 @@ int main() {
     auto tod = make_shared<DisinterestedPlayer>(eurojackpot, "Tod");
     auto calus = make_shared<DisinterestedPlayer>(eurojackpot, "Calus");
     { // scoped registration to showcase listener detachment
-      auto mortarius = new DisinterestedPlayer(eurojackpot, "Mortarius");
+      auto *mortarius = new DisinterestedPlayer(eurojackpot, "Mortarius");
       // scope stops access to mortarius after it is deleted
       delete mortarius;
     }
@@ -198,4 +199,8 @@ int main() {
   cout << "End of examples!" << endl;
 
   return EXIT_SUCCESS;
+  }catch (const exception& ex){
+    cerr << "An unhandeled exception was caught: " << ex.what() << endl;
+    return EXIT_FAILURE;
+  }
 }
