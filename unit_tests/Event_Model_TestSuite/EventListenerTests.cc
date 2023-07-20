@@ -19,9 +19,8 @@ class RegistrationTable : public EventSource<PersonEvent> {
 
 public:
   RegistrationTable()
-      : EventSource(
-            std::bind(&RegistrationTable::handleException, this, placeholders::_1)) {
-  }
+      : EventSource(std::bind(
+            &RegistrationTable::handleException, this, placeholders::_1)) {}
 
   void registerPerson(const string& name) {
     notify(make_shared<PersonEvent>(name, PersonEventType::REGISTERED));

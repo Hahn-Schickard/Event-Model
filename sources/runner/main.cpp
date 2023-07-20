@@ -155,51 +155,52 @@ public:
 };
 
 int main() {
-  try{
-  { // scoped setup to showcase memory cleanup from smart ptrs
-    auto start = chrono::high_resolution_clock::now();
+  try {
+    { // scoped setup to showcase memory cleanup from smart ptrs
+      auto start = chrono::high_resolution_clock::now();
 
-    auto eurojackpot = make_shared<Lottery>();
-    auto tod = make_shared<DisinterestedPlayer>(eurojackpot, "Tod");
-    auto calus = make_shared<DisinterestedPlayer>(eurojackpot, "Calus");
-    { // scoped registration to showcase listener detachment
-      auto *mortarius = new DisinterestedPlayer(eurojackpot, "Mortarius");
-      // scope stops access to mortarius after it is deleted
-      delete mortarius;
+      auto eurojackpot = make_shared<Lottery>();
+      auto tod = make_shared<DisinterestedPlayer>(eurojackpot, "Tod");
+      auto calus = make_shared<DisinterestedPlayer>(eurojackpot, "Calus");
+      { // scoped registration to showcase listener detachment
+        auto* mortarius = new DisinterestedPlayer(eurojackpot, "Mortarius");
+        // scope stops access to mortarius after it is deleted
+        delete mortarius;
+      }
+      auto darius = make_shared<Player>(eurojackpot, "Darius");
+      auto rob = make_shared<Cheater>(eurojackpot, "Rob");
+      auto steal = make_shared<Cheater>(eurojackpot, "Steal");
+      auto bob = make_shared<Player>(eurojackpot, "Bob");
+
+      eurojackpot->disqualify("Rob");
+      eurojackpot->disqualify("Calus");
+      eurojackpot->disqualify("Darius");
+      eurojackpot->setWinner("Tod");
+
+      eurojackpot.reset(); // reseting the last shared_ptr calls it's destructor
+
+      auto end = chrono::high_resolution_clock::now();
+      cout << " Eurojackpot lottery took: "
+           << chrono::duration_cast<chrono::milliseconds>(end - start).count()
+           << " milliseconds to finish!" << endl;
     }
-    auto darius = make_shared<Player>(eurojackpot, "Darius");
-    auto rob = make_shared<Cheater>(eurojackpot, "Rob");
-    auto steal = make_shared<Cheater>(eurojackpot, "Steal");
-    auto bob = make_shared<Player>(eurojackpot, "Bob");
 
-    eurojackpot->disqualify("Rob");
-    eurojackpot->disqualify("Calus");
-    eurojackpot->disqualify("Darius");
-    eurojackpot->setWinner("Tod");
+    auto nonsense_lottery = make_shared<Lottery>();
+    auto dovydas =
+        make_shared<DisinterestedPlayer>(nonsense_lottery, "Dovydas");
+    auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
 
-    eurojackpot.reset(); // reseting the last shared_ptr calls it's destructor
+    nonsense_lottery->setWinner("Cheetah");
+    nonsense_lottery->announceWinner(); // handle thrown exception
+    this_thread::sleep_for(2s);
+    nonsense_lottery->disqualify("Cheetah");
+    nonsense_lottery->setWinner("Dovydas");
+    nonsense_lottery.reset(); // announce new winner
 
-    auto end = chrono::high_resolution_clock::now();
-    cout << " Eurojackpot lottery took: "
-         << chrono::duration_cast<chrono::milliseconds>(end - start).count()
-         << " milliseconds to finish!" << endl;
-  }
+    cout << "End of examples!" << endl;
 
-  auto nonsense_lottery = make_shared<Lottery>();
-  auto dovydas = make_shared<DisinterestedPlayer>(nonsense_lottery, "Dovydas");
-  auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
-
-  nonsense_lottery->setWinner("Cheetah");
-  nonsense_lottery->announceWinner(); // handle thrown exception
-  this_thread::sleep_for(2s);
-  nonsense_lottery->disqualify("Cheetah");
-  nonsense_lottery->setWinner("Dovydas");
-  nonsense_lottery.reset(); // announce new winner
-
-  cout << "End of examples!" << endl;
-
-  return EXIT_SUCCESS;
-  }catch (const exception& ex){
+    return EXIT_SUCCESS;
+  } catch (const exception& ex) {
     cerr << "An unhandeled exception was caught: " << ex.what() << endl;
     return EXIT_FAILURE;
   }

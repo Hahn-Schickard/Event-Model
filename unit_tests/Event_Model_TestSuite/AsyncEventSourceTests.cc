@@ -105,8 +105,9 @@ TEST_F(AsyncEventSourceTests, notifiesOnlyLivingListiner) {
     auto pozdam_booth = make_shared<EventListenerMock>(vestibule_);
 
     EXPECT_CALL(*freiburg_booth, handleEvent(::testing::_))
-        .WillOnce(
-            [](const shared_ptr<PersonEvent>&) { this_thread::sleep_for(10ms); });
+        .WillOnce([](const shared_ptr<PersonEvent>&) {
+          this_thread::sleep_for(10ms);
+        });
     EXPECT_CALL(*pozdam_booth, handleEvent(::testing::_)).Times(0);
     EXPECT_CALL(*exception_handler_, handle(::testing::_)).Times(0);
 
