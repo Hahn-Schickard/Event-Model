@@ -1,4 +1,11 @@
 # Changelog
+## [0.3.9] - 2023.07.28 
+### Added 
+ - example uses in documentation
+
+### Removed
+ - code coverage hooks from conan package
+
 ## [0.3.8] - 2023.07.20
 ### Changed
  - conan recipe to use conan v2 syntax
