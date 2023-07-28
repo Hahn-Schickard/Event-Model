@@ -58,6 +58,11 @@ class PackageConan(ConanFile):
         self.test_requires("gtest/[~1.11]")
         # @- END USER REQUIREMENTS
 
+    def configure(self):
+        # @+ START USER REQUIREMENTS OPTION CONFIGURATION
+        pass
+        # @- END USER REQUIREMENTS OPTION CONFIGURATION
+
     def layout(self):
         cmake_layout(self)
 
@@ -94,8 +99,8 @@ class PackageConan(ConanFile):
         # @+ START USER DEFINES
         if self.options.Multithreading:
             self.cpp_info.defines.append("MULTITHREADED")
-        self.cpp_info.set_property("cmake_file_name", to_camel_case(self.name))
-        cmake_target_name = to_camel_case(
-            self.name) + "::" + to_camel_case(self.name)
-        self.cpp_info.set_property("cmake_target_name", cmake_target_name)
+        project_name = to_camel_case(self.name)
         # @- END USER DEFINES
+        self.cpp_info.set_property("cmake_file_name", project_name)
+        cmake_target_name = project_name + "::" + project_name
+        self.cpp_info.set_property("cmake_target_name", cmake_target_name)
