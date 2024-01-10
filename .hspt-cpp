@@ -1,6 +1,6 @@
 {
     "project_template": "cpp",
-    "project_template_version": "0.2.4",
+    "project_template_version": "0.2.5",
     "project_name_long": "Event Model Pattern",
     "project_name_short": "Event_Model",
     "project_description": "Provides a generic, header only event consumer-producer pattern implementation for both synchronous and asynchronous Event generators.",
