@@ -1,4 +1,11 @@
 # Changelog
+## [0.3.10] - 2024.08.05
+ - windows support
+
+### Removed
+ - `FIND_INSTALLED_DEPENDENCIES` macro from root `CMakeLists.txt`
+ - `WRITE_PKG_CONFIG_IN_FILE` macro from root `CMakeLists.txt`
+
 ## [0.3.9] - 2023.07.28 
 ### Added 
  - example uses in documentation
