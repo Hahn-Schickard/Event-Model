@@ -1,4 +1,8 @@
 # Changelog
+## [0.4.0] - 2024.08.27
+### Changed
+ - threadsafe_containers dependency to v0.9
+
 ## [0.3.10] - 2024.08.05
  - windows support
 
