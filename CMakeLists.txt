@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.24.0)
 option(CMAKE_CONAN "Enables integeated conan package manager module. (Requires conan and python3 to be installed)" ON)
 
 if(CMAKE_CONAN)
-        set(CMAKE_PROJECT_TOP_LEVEL_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/cmake/conan.cmake)
+    set(CMAKE_PROJECT_TOP_LEVEL_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/cmake/conan.cmake)
 endif()
 
 #@+ ======================== User PROJECT_NAME configuration ============================
@@ -41,6 +41,8 @@ include(compiler_settings)
 # User defined cmake module includes go here
 #@- ======================== END OF USER CONFIGURATION ============================
 
+find_package(GTest REQUIRED)
+
 #@+ ======================== User PACKAGES configuration ===========================
 option(MULTITHREADING "Enables use of AsyncEventSource class. Links against local thread library" ON)
 
@@ -51,8 +53,13 @@ if(MULTITHREADING)
 endif()
 #@- ========================= END OF USER CONFIGURATION ============================
 
+if(CMAKE_CONAN)
+    include(${CMAKE_BINARY_DIR}/conan/build/${CMAKE_BUILD_TYPE}/generators/conan_toolchain.cmake)
+endif()
+
+
 add_subdirectory(sources)
 if(RUN_TESTS)
-        enable_testing()
-        add_subdirectory(unit_tests)
+    enable_testing()
+    add_subdirectory(unit_tests)
 endif()

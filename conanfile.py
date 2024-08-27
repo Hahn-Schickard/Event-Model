@@ -55,8 +55,10 @@ class PackageConan(ConanFile):
         if self.options.Multithreading:
             self.requires("stoppable/[~0.2]@hahn-schickard/stable", headers=True, transitive_headers=True)
             self.requires("threadsafe_containers/[~0.8]@hahn-schickard/stable", headers=True, transitive_headers=True)
-        self.test_requires("gtest/[~1.11]")
         # @- END USER REQUIREMENTS
+
+    def build_requirements(self):
+        self.test_requires("gtest/[~1.11]")
 
     def configure(self):
         # @+ START USER REQUIREMENTS OPTION CONFIGURATION

@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.12) 
 
-set(THIS Event_Model_Pattern)
+#@+ ======================== User MODULE NAME configuration ============================
+set(THIS HeaderOnly)
+#@- =========================== END OF USER CONFIGURATION ===============================
+
+set(MODULE ${PROJECT_NAME}_${THIS})
+
 
 list(APPEND THIS_INCLUDES_DIRS
             ${INCLUDES_DIR}
@@ -8,30 +13,31 @@ list(APPEND THIS_INCLUDES_DIRS
 
 INCLUDE_DIRS_AND_FILES("${THIS_INCLUDES_DIRS}" THIS_INCLUDES)
 
-add_library(${THIS} INTERFACE)                
+add_library(${MODULE} INTERFACE)                
 
 if(MULTITHREADING)
     message(STATUS "Enabling multithread asnyc event source!")
-    target_compile_definitions(${THIS} INTERFACE MULTITHREADED)
-    target_link_libraries(${THIS} INTERFACE
+    target_compile_definitions(${MODULE} INTERFACE MULTITHREADED)
+    target_link_libraries(${MODULE} INTERFACE
                                   Stoppable::Stoppable
                                   Threadsafe_Containers::Threadsafe_Containers
                                   Threads::Threads
     )
 endif()
 
-target_include_directories(${THIS} INTERFACE
+target_include_directories(${MODULE} INTERFACE
                            $<BUILD_INTERFACE:${INCLUDES_DIR}>
                            $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
                            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME}>
 )
 
-target_compile_features(${THIS} INTERFACE cxx_std_17)
+target_compile_features(${MODULE} INTERFACE cxx_std_17)
 
 install(
-    TARGETS ${THIS}
-    EXPORT ${PROJECT_NAME}Targets
+    TARGETS ${MODULE}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
 install(
