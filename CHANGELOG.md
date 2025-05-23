@@ -1,4 +1,9 @@
 # Changelog
+## [0.4.1] - 2025.05.23
+### Changed
+ - gtest to v1.16
+ - package recipe to `header-libray`
+
 ## [0.4.0] - 2024.08.27
 ### Changed
  - threadsafe_containers dependency to v0.9
