@@ -17,12 +17,8 @@ class PackageConan(ConanFile):
     description = "Provides a generic, header only event consumer-producer pattern implementation"
     topics = ("pattern", "event model", "consumer-producer", "cpp17")
     settings = "os", "compiler", "build_type", "arch"
-    options = {"shared": [True, False],
-               "fPIC": [True, False],
-               "Multithreading": [True, False]}
-    default_options = {"shared": True,
-                       "fPIC": True,
-                       "Multithreading": True}
+    options = {"Multithreading": [True, False]}
+    default_options = {"Multithreading": True}
     default_user = "Hahn-Schickard"
     # @- END USER META CONFIG
     exports_sources = [
@@ -36,6 +32,7 @@ class PackageConan(ConanFile):
     ]
     generators = "CMakeDeps"
     short_paths = True
+    package_type = "header-library"
 
     @property
     def cwd(self):
@@ -53,12 +50,18 @@ class PackageConan(ConanFile):
     def requirements(self):
         # @+ START USER REQUIREMENTS
         if self.options.Multithreading:
-            self.requires("stoppable/[~0.2]@hahn-schickard/stable", headers=True, transitive_headers=True)
-            self.requires("threadsafe_containers/[~0.9]@hahn-schickard/stable", headers=True, transitive_headers=True)
+            self.requires("stoppable/[~0.2]@hahn-schickard/stable",
+                          headers=True,
+                          transitive_headers=True
+            )
+            self.requires("threadsafe_containers/[~0.9]@hahn-schickard/stable",
+                          headers=True,
+                          transitive_headers=True
+            )
         # @- END USER REQUIREMENTS
 
     def build_requirements(self):
-        self.test_requires("gtest/[~1.11]")
+        self.test_requires("gtest/[~1.16]")
 
     def configure(self):
         # @+ START USER REQUIREMENTS OPTION CONFIGURATION
@@ -67,10 +70,6 @@ class PackageConan(ConanFile):
 
     def layout(self):
         cmake_layout(self)
-
-    def config_options(self):
-        if self.settings.os == 'Windows':
-            del self.options.fPIC
 
     def generate(self):
         tc = CMakeToolchain(self)
@@ -97,7 +96,7 @@ class PackageConan(ConanFile):
         copy(self, pattern='AUTHORS', dst='licenses', src=self.cwd)
 
     def package_info(self):
-        self.cpp_info.libs = collect_libs(self)
+        self.cpp_info.libs = []
         self.cpp_info.set_property("cmake_find_mode", "both")
         # @+ START USER DEFINES
         if self.options.Multithreading:
@@ -107,3 +106,6 @@ class PackageConan(ConanFile):
         self.cpp_info.set_property("cmake_file_name", project_name)
         cmake_target_name = project_name + "::" + project_name
         self.cpp_info.set_property("cmake_target_name", cmake_target_name)
+
+    def package_id(self):
+        self.info.clear()
