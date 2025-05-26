@@ -1,5 +1,4 @@
-# Event Model Pattern
-## Brief description
+# Introduction
 
 Provides a generic, header only event consumer-producer pattern implementation for both synchronous and asynchronous Event generators.
 
