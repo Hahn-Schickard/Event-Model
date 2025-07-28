@@ -1,4 +1,4 @@
-set(TARGET ${PROJECT_NAME}_Unit_Tests_Runner)
+set(TARGET Unit_Tests_Runner)
 
 #@+ ====================== User TEST SUITE configuration ==========================
 if(NOT MULTITHREADING)
