@@ -14,11 +14,17 @@ def to_camel_case(input: str):
 class PackageConan(ConanFile):
     # @+ START USER META CONFIG
     license = "Apache 2.0"
-    description = "Provides a generic, header only event consumer-producer pattern implementation"
-    topics = ("pattern", "event model", "consumer-producer", "cpp17")
+    description = "Provides a generic observer pattern implementation"
+    topics = ("pattern", "event model", "observer", "listener", "multithreaded", "cpp17")
     settings = "os", "compiler", "build_type", "arch"
-    options = {"Multithreading": [True, False]}
-    default_options = {"Multithreading": True}
+    options = {"shared": [True, False],
+               "fPIC": [True, False],
+               "multithreading": [True, False],
+               "priority_listeners": [True, False]}
+    default_options = {"shared": True,
+                       "fPIC": True,
+                       "multithreading": True,
+                       "priority_listeners": False}
     default_user = "Hahn-Schickard"
     # @- END USER META CONFIG
     exports_sources = [
@@ -32,7 +38,6 @@ class PackageConan(ConanFile):
     ]
     generators = "CMakeDeps"
     short_paths = True
-    package_type = "header-library"
 
     @property
     def cwd(self):
@@ -49,27 +54,30 @@ class PackageConan(ConanFile):
 
     def requirements(self):
         # @+ START USER REQUIREMENTS
-        if self.options.Multithreading:
-            self.requires("stoppable/[~0.2]@hahn-schickard/stable",
-                          headers=True,
-                          transitive_headers=True
-            )
-            self.requires("threadsafe_containers/[~0.9]@hahn-schickard/stable",
-                          headers=True,
-                          transitive_headers=True
-            )
+        pass
         # @- END USER REQUIREMENTS
 
     def build_requirements(self):
         self.test_requires("gtest/[~1.16]")
+        self.requires("sigslot/1.2.2",
+                      visible=False
+        )
+        if self.options.multithreading:
+            self.requires("bshoshany-thread-pool/5.0.0",
+                          visible=False
+            )
 
     def configure(self):
         # @+ START USER REQUIREMENTS OPTION CONFIGURATION
-        pass
+        self.options["gtest/*"].shared = True
         # @- END USER REQUIREMENTS OPTION CONFIGURATION
 
     def layout(self):
         cmake_layout(self)
+
+    def config_options(self):
+        if self.settings.os == 'Windows':
+            del self.options.fPIC
 
     def generate(self):
         tc = CMakeToolchain(self)
@@ -77,9 +85,9 @@ class PackageConan(ConanFile):
         tc.variables['RUN_TESTS'] = False
         tc.variables['COVERAGE_TRACKING'] = False
         tc.variables['CMAKE_CONAN'] = False
-        tc.cache_variables["CMAKE_POLICY_DEFAULT_CMP0077"] = "NEW"
         # @+ START USER CMAKE OPTIONS
-        tc.variables['MULTITHREADING'] = self.options.Multithreading
+        tc.variables['MULTITHREADING'] = self.options.multithreading
+        tc.variables['PRIORITY_LISTENERS'] = self.options.priority_listeners
         # @- END USER CMAKE OPTIONS
         tc.generate()
 
@@ -96,16 +104,17 @@ class PackageConan(ConanFile):
         copy(self, pattern='AUTHORS', dst='licenses', src=self.cwd)
 
     def package_info(self):
-        self.cpp_info.libs = []
+        self.cpp_info.libs = collect_libs(self)
         self.cpp_info.set_property("cmake_find_mode", "both")
         # @+ START USER DEFINES
-        if self.options.Multithreading:
-            self.cpp_info.defines.append("MULTITHREADED")
+        if self.options.multithreading:
+            self.cpp_info.defines.append(
+                "__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4")
+        if self.options.priority_listeners:
+            self.cpp_info.defines.append(
+                "__EVENT_MODEL_PRIORITY_QUEUE_CXX_17_7ADD")
         project_name = to_camel_case(self.name)
         # @- END USER DEFINES
         self.cpp_info.set_property("cmake_file_name", project_name)
         cmake_target_name = project_name + "::" + project_name
         self.cpp_info.set_property("cmake_target_name", cmake_target_name)
-
-    def package_id(self):
-        self.info.clear()

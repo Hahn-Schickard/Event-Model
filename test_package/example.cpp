@@ -1,82 +1,91 @@
-#include "Event_Model/AsyncEventSource.hpp"
-#include "Event_Model/EventListenerInterface.hpp"
+#include <Event_Model/ListenerBuilder.hpp>
+#include <Event_Model/Source.hpp>
 
-#include <chrono>
-#include <functional>
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+#include "Event_Model/ThreadPool.hpp"
+#endif
+
 #include <iostream>
-#include <thread>
+#include <mutex>
 
 using namespace std;
 using namespace Event_Model;
 
-enum class PersonEventType { REGISTERED, DEREGISTERED };
+void handleException(const exception_ptr& ex);
+void printer(const string& msg);
 
-class PersonEvent {
-  std::string name;
-  PersonEventType event;
+struct Printer {
+  using EventPtr = Listener<string>::EventPtr;
 
-public:
-  PersonEvent(std::string person_name, PersonEventType event_type)
-      : name(move(person_name)), event(event_type) {}
-
-  bool operator==(const PersonEvent& comparison) {
-    if (name == comparison.name && event == comparison.event)
-      return true;
-    else
-      return false;
+  Printer(SourcePtr<string> source)
+      : listener_(makeListener<string>(
+            [this](const EventPtr& event) { return this->handleEvent(event); },
+            &handleException, move(source), 20)) {
+    printer("Created a listener");
   }
 
-  const std::string& getName() const { return name; }
-  PersonEventType getEventType() const { return event; }
-};
-
-void handleException(exception_ptr ex) {
-  try {
-    if (ex) {
-      rethrow_exception(ex);
-    }
-  } catch (const exception& e) {
-    cout << e.what() << endl;
+private:
+  void handleEvent(const EventPtr& msg) {
+    printer("Listener: " + *msg);
+#ifdef MULTITHREADED
+    throw runtime_error("Concurent handleEvent(const ValuePtr&) "
+                        "implementations can throw exceptions!");
+#endif
   }
-}
 
-struct Vestibule : AsyncEventSource<PersonEvent> {
-  Vestibule() : AsyncEventSource(bind(&handleException, placeholders::_1)) {}
-
-  void registerPerson(string name) {
-    notify(make_shared<PersonEvent>(name, PersonEventType::REGISTERED));
-  }
-  void deregisterPerson(string name) {
-    notify(make_shared<PersonEvent>(name, PersonEventType::DEREGISTERED));
-  }
-};
-
-class EventListenerFake : EventListenerInterface<PersonEvent> {
-
-public:
-  EventListenerFake(shared_ptr<Vestibule> event_source)
-      : EventListenerInterface(event_source) {}
-
-  void handleEvent(shared_ptr<PersonEvent> event) override {
-    auto thread_id = this_thread::get_id();
-    cout << "In thread: " << hex << thread_id;
-    cout << " Received event: " << event->getName() << endl;
-  }
+  ListenerPtr<string> listener_;
 };
 
 int main() {
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+  Simple_Thread_Pool::Manager::initialise();
+#endif
   try {
-    auto vestibule = make_shared<Vestibule>();
-    auto freiburg_booth = make_shared<EventListenerFake>(vestibule);
-    auto pozdam_booth = make_shared<EventListenerFake>(vestibule);
+    auto source = make_shared<Source<string>>();
 
-    vestibule->registerPerson("Steve");
-    this_thread::sleep_for(10ms);
-  } catch (exception& ex) {
+    {
+      auto listener = make_shared<Printer>(source);
+      source->notify(make_shared<string>("Hello World!"));
+      #ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+        source->make_notify("Testing multi-threaded usecase!");
+        #ifdef __EVENT_MODEL_PRIORITY_QUEUE_CXX_17_7ADD
+        source->make_notify("Testing priority-listener usecase!");
+        #endif
+      #else
+        source->make_notify("Testing single-threaded usecase!");
+      #endif      
+    }
+
+    cout << "All listeners notified" << endl;
+  } catch (const exception& ex) {
     cerr << "Caught an unhandled exception: " << ex.what() << endl;
     cerr << "Integration test failed." << endl;
     return EXIT_FAILURE;
   }
   cout << "Integration test successful." << endl;
+
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+  Simple_Thread_Pool::Manager::terminate();
+#endif
   return EXIT_SUCCESS;
+}
+
+mutex cout_mx;
+
+void printer(const string& msg) {
+  unique_lock lock(cout_mx);
+  cout << msg << endl;
+}
+
+mutex cerr_mx;
+
+void handleException(const exception_ptr& ex) {
+  try {
+    if (ex) {
+      rethrow_exception(ex);
+    }
+  } catch (const exception& e) {
+    unique_lock lock(cerr_mx);
+    cerr << "Exception: " << e.what() << endl;
+  }
 }
