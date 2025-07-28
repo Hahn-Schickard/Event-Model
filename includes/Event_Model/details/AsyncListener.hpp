@@ -3,6 +3,8 @@
 
 #include "../Listener.hpp"
 
+#include <cstdint>
+
 namespace Event_Model::details {
 
 /**
