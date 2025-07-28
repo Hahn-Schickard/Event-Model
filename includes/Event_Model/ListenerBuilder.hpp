@@ -1,6 +1,8 @@
 #ifndef __EVENT_MODEL_BUILDER_HPP
 #define __EVENT_MODEL_BUILDER_HPP
 
+#include <cstdint>
+
 #ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
 #include "details/AsyncListener.hpp"
 
