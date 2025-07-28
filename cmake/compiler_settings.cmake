@@ -60,8 +60,8 @@ if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang" OR "${CMAKE_CXX_COMPILER_ID}" ST
         # Fortify sources with compile- and run-time checks for unsafe libc usage and buffer overflows.
         add_compile_options(-D_FORTIFY_SOURCE=3)
     elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU")
-        if (${CMAKE_CXX_COMPILER_VERSION} VERSION_LESS "11.0")
-            message(FATAL_ERROR "Minimum supported GCC Version is 11.0")
+        if (${CMAKE_CXX_COMPILER_VERSION} VERSION_LESS "9.4.0")
+            message(FATAL_ERROR "Minimum supported GCC Version is 9.4.0")
         endif()
         
         message(STATUS "Setting GNU specific compiler flags")
