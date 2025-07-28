@@ -29,7 +29,7 @@ int main(int, char** argv) {
          * Thus, it is safe to ignore ENV33-C warning
          */
         // NOLINTNEXTLINE(cert-env33-c)
-        auto result = system(target_path.c_str());
+        auto result = system(target_path.string().c_str());
         if (result != 0) {
           throw runtime_error(
               test_runner + " returned an error code: " + to_string(result));
