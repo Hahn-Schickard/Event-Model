@@ -27,6 +27,10 @@ int main(int, char** argv) {
          *  5. We are only using this to execute unit tests, this code will not
          *     be packaged
          * Thus, it is safe to ignore ENV33-C warning
+         *
+         * @note:
+         * target_path.string().c_str() is used for windows support (to avoid
+         * direct casting to w_char*)
          */
         // NOLINTNEXTLINE(cert-env33-c)
         auto result = system(target_path.string().c_str());
