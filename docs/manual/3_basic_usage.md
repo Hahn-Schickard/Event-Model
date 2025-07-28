@@ -1,0 +1,63 @@
+# Basic usage
+
+If you just need to dispatch events, without any logic or multithreading capabilities, you can use the `Event_Model::Source<Event>` class as is.
+
+```cpp
+#include <Event_Model/ListenerBuilder.hpp>
+#include <Event_Model/Source.hpp>
+
+#include <iostream>
+#include <string>
+
+// Define the listener callable as a free function
+void handleEvent(const std::shared_ptr<std::string>& msg) {
+  std::cout << *msg << std::endl;
+}
+
+// Define a shared exception handler
+void handleException(const std::exception_ptr& ex) {
+  try {
+    if (ex) {
+      std::rethrow_exception(ex);
+    }
+  } catch (const std::exception& e) {
+    std::cerr << "Exception: " << e.what() << std::endl;
+  }
+}
+
+int main() {
+  // Creating an event source is really simple
+  auto source = std::make_shared<Event_Model::Source<std::string>>();
+
+  // You can create event listeners from free functions
+  auto listener_a = Event_Model::makeListener<std::string>(
+      &handleEvent, &handleException, source);
+
+  // Or you can pass Callable objects, like lambdas
+  auto listener_b = Event_Model::makeListener<std::string>(
+      // You can suppress event value if you don't need it
+      [](const std::shared_ptr<std::string>&) {
+        // You can safely throw exceptions, since they will be handled by your
+        // handleException() function
+        throw std::runtime_error("I dont want to listen!");
+      },
+      &handleException, source);
+
+  // Dispatch events to registered listeners
+  source->notify(std::make_shared<std::string>("Hello World!"));
+
+  // Ignore new events and wait until last dispatched event was processed
+  listener_b.reset();
+
+  // You can use a helper method to create EventPtr instances
+  source->make_notify("I am still sending!");
+
+  // This listener will process more events than listener_b
+  listener_a.reset();
+
+  // You can still send notifications, even if no one is listening
+  source->make_notify("No ones is listening");
+
+  return 0;
+}
+```
