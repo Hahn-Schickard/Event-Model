@@ -21,6 +21,17 @@ void print(const string& msg) {
   cout << msg << endl;
 }
 
+void handleException(const exception_ptr& ex) {
+  try {
+    if (ex) {
+      rethrow_exception(ex);
+    }
+  } catch (const exception& e) {
+    auto lock = scoped_lock(printer_mutex);
+    cerr << "Exception: " << e.what() << endl;
+  }
+}
+
 struct LotteryEvent {
   LotteryEvent(string person_name, LotteryEventType event_type)
       : name_(move(person_name)), event_(event_type) {}
@@ -81,17 +92,6 @@ struct Lottery : public Source<LotteryEvent> {
 private:
   string winner_;
 };
-
-void handleException(const exception_ptr& ex) {
-  try {
-    if (ex) {
-      rethrow_exception(ex);
-    }
-  } catch (const exception& e) {
-    auto lock = scoped_lock(printer_mutex);
-    cerr << "Exception: " << e.what() << endl;
-  }
-}
 
 struct Player {
   using EventPtr = Listener<LotteryEvent>::EventPtr;
