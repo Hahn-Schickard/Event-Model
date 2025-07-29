@@ -56,8 +56,7 @@ protected:
    * thrown exceptions
    */
   Listener(Callback&& callback, const ExceptionHandler& handler)
-      : callback_(std::move(callback)), error_(handler) {
-  }
+      : callback_(std::move(callback)), error_(handler) {}
 
   virtual ~Listener() = default;
 

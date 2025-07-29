@@ -32,7 +32,8 @@ private:
  *
  */
 struct EventProcessorImpl : public EventProcessor {
-  explicit EventProcessorImpl(const ExceptionHandler& handler) : error_(handler) {}
+  explicit EventProcessorImpl(const ExceptionHandler& handler)
+      : error_(handler) {}
 
   ~EventProcessorImpl() final {
     while (!tryClear()) {
@@ -80,7 +81,8 @@ private:
         return false;
       }
     };
-    futures_.erase(remove_if(futures_.begin(), futures_.end(), move(remove_predicate)),
+    futures_.erase(
+        remove_if(futures_.begin(), futures_.end(), move(remove_predicate)),
         futures_.end());
     return futures_.empty();
   }

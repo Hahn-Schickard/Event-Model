@@ -36,7 +36,6 @@ TEST_F(SourceTests, canSubscribe) {
   });
 }
 
-
 TEST_F(SourceTests, canNotify) {
   EXPECT_NO_THROW({ source_->notify(make_shared<int>(1)); });
 }
