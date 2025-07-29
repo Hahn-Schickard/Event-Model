@@ -9,31 +9,6 @@ endif(NOT MULTITHREADING)
 
 file(GLOB GENERAL_TESTS "${CMAKE_CURRENT_LIST_DIR}/General/*.cc")
 # =======================================================================================
-add_executable(${PROJECT_NAME}_Multi_Threaded_Tests)
-
-target_sources(${PROJECT_NAME}_Multi_Threaded_Tests
-    PRIVATE
-        ${CMAKE_CURRENT_LIST_DIR}/testRunner.cpp
-        ${GENERAL_TESTS}
-)
-
-target_link_libraries(${PROJECT_NAME}_Multi_Threaded_Tests
-    PRIVATE
-        GTest::gtest
-        GTest::gmock
-        ${PROJECT_NAME}_MT
-        ${PROJECT_NAME}_ThreadPool
-)
-
-PRINT_TARGET_PROPERTIES(${PROJECT_NAME}_Multi_Threaded_Tests)
-
-add_test(
-    NAME ${PROJECT_NAME}_Multi_Threaded_Tests
-    COMMAND ${PROJECT_NAME}_Multi_Threaded_Tests
-)
-
-IMPORT_TARGET_DLLS(${PROJECT_NAME}_Multi_Threaded_Tests)
-# =======================================================================================
 add_executable(${PROJECT_NAME}_Single_Threaded_Tests)
 
 target_sources(${PROJECT_NAME}_Single_Threaded_Tests
@@ -58,6 +33,31 @@ add_test(
 )
 
 IMPORT_TARGET_DLLS(${PROJECT_NAME}_Single_Threaded_Tests)
+# =======================================================================================
+add_executable(${PROJECT_NAME}_Multi_Threaded_Tests)
+
+target_sources(${PROJECT_NAME}_Multi_Threaded_Tests
+    PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/testRunner.cpp
+        ${GENERAL_TESTS}
+)
+
+target_link_libraries(${PROJECT_NAME}_Multi_Threaded_Tests
+    PRIVATE
+        GTest::gtest
+        GTest::gmock
+        ${PROJECT_NAME}_MT
+        ${PROJECT_NAME}_ThreadPool
+)
+
+PRINT_TARGET_PROPERTIES(${PROJECT_NAME}_Multi_Threaded_Tests)
+
+add_test(
+    NAME ${PROJECT_NAME}_Multi_Threaded_Tests
+    COMMAND ${PROJECT_NAME}_Multi_Threaded_Tests
+)
+
+IMPORT_TARGET_DLLS(${PROJECT_NAME}_Multi_Threaded_Tests)
 #@- ======================== END OF USER CONFIGURATION ============================
 # Composite target that executes all tests via single command, used by CI/CD
 add_executable(${TARGET})
