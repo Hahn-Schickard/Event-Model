@@ -1,10 +1,10 @@
 #include "ListenerBuilder.hpp"
 #include "Source.hpp"
-#include "ThreadPool.hpp"
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <thread>
+#include <chrono>
 
 namespace Event_Model::tests {
 using namespace std;
@@ -131,7 +131,7 @@ TEST_F(ListenerTests, canHandleSharedExceptionBeforeEvent) {
     auto listener = makeListener<int>(mock_callable.AsStdFunction(),
         mock_exception_handler.AsStdFunction(), source_);
     source_->notify(exception_generator);
-    this_thread::sleep_for(Simple_Thread_Pool::Manager::clearDuration());
+    this_thread::sleep_for(20ms);
     source_->notify(event_value);
   });
 }
@@ -154,7 +154,7 @@ TEST_F(ListenerTests, canHandleSharedExceptionAfterEvent) {
     auto listener = makeListener<int>(mock_callable.AsStdFunction(),
         mock_exception_handler.AsStdFunction(), source_);
     source_->notify(event_value);
-    this_thread::sleep_for(Simple_Thread_Pool::Manager::clearDuration());
+    this_thread::sleep_for(20ms);
     source_->make_notify(eventValue());
   });
 }
