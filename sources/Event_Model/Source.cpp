@@ -11,22 +11,18 @@ using namespace std;
  *
  */
 struct SigSlotConnection : public Connection {
-  SigSlotConnection(
-      TypeErasedCallbackPtr&& callback, sigslot::connection&& connection)
-      // We need to own the TypeErasedSignalPtr, to ensure that it lives for the
-      // entire lifetime of SigSlotConnection object, if we don't
-      // TypeErasedSignalPtr will be destroyed once
-      // SourceImplementation::subscribe() goes out of scope
-      : callback_(move(callback)), connection_(move(connection)) {}
+  SigSlotConnection(sigslot::connection&& connection)
+      : connection_(move(connection)) {}
 
-  ~SigSlotConnection() override {
-    connection_.disconnect();
-    callback_.reset();
-  }
+  ~SigSlotConnection() override = default;
+  SigSlotConnection(SigSlotConnection&&) = default;
+  SigSlotConnection& operator=(SigSlotConnection&&) = default;
+
+  SigSlotConnection(const SigSlotConnection&) = delete;
+  SigSlotConnection& operator=(const SigSlotConnection&) = delete;
 
 private:
-  TypeErasedCallbackPtr callback_;
-  sigslot::connection connection_;
+  sigslot::scoped_connection connection_;
 };
 
 /**
@@ -43,8 +39,9 @@ struct SigSlotSource : public DecoupledSource {
   ~SigSlotSource() override = default;
 
   ConnectionPtr subscribe(TypeErasedCallbackPtr&& callback) override {
-    auto connection = signal_.connect(&TypeErasedCallback::call, callback);
-    return make_shared<SigSlotConnection>(move(callback), move(connection));
+    auto connection =
+        signal_.connect(&TypeErasedCallback::call, move(callback));
+    return make_shared<SigSlotConnection>(move(connection));
   }
 
   void notify() override { signal_(); }

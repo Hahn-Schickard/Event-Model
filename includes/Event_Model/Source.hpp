@@ -125,7 +125,7 @@ template <typename Event> struct Source : public SourceInterface<Event> {
   ConnectionPtr subscribe(Callback&& handler) override {
     if (handler) {
       auto tes =
-          std::make_shared<details::SourceCallback<Event>>(std::move(handler));
+          std::make_unique<details::SourceCallback<Event>>(std::move(handler));
       return source_->subscribe(std::move(tes));
     } else {
       throw EmptyCallback();

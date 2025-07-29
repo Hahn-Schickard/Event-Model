@@ -34,7 +34,7 @@ struct TypeErasedCallback {
   virtual void call() const = 0;
 };
 
-using TypeErasedCallbackPtr = std::shared_ptr<TypeErasedCallback>;
+using TypeErasedCallbackPtr = std::unique_ptr<TypeErasedCallback>;
 
 /**
  * @brief Generic Event Source interface
