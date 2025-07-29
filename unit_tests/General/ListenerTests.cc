@@ -1,10 +1,10 @@
 #include "ListenerBuilder.hpp"
 #include "Source.hpp"
 
+#include <chrono>
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <thread>
-#include <chrono>
 
 namespace Event_Model::tests {
 using namespace std;
