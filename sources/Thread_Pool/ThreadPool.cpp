@@ -25,6 +25,7 @@ struct BSExecutor : public Manager::ExecutorInterface {
 
   ~BSExecutor() final {
     unique_lock guard(mx_);
+    thread_pool_->purge();
     thread_pool_.reset();
   }
 
