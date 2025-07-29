@@ -57,7 +57,7 @@ struct Lottery : public Source<LotteryEvent> {
     print("~~~~~~~~~~~~ The Lottery Has Ended! ~~~~~~~~~~~~");
     try {
       announceWinner();
-    } catch(...) {
+    } catch (...) {
       // Make sure to handle exceptions in dtor
       handleException(current_exception());
     }
