@@ -51,7 +51,7 @@ template <typename Event> struct SourceCallback : public TypeErasedCallback {
   using EventPtr = typename SourceInterface<Event>::EventPtr;
   using Callback = typename SourceInterface<Event>::Callback;
 
-  SourceCallback(Callback&& callback) : callback_(std::move(callback)) {}
+  explicit SourceCallback(Callback&& callback) : callback_(std::move(callback)) {}
 
   void call() const override {
     if (value_) {

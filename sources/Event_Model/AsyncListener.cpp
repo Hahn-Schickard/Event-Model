@@ -18,7 +18,7 @@ using STPM = STP::Manager;
  *
  */
 struct CallableConvertible : public STP::TypeErasedCallable {
-  CallableConvertible(TypeErasedCallbackPtr&& callback)
+  explicit CallableConvertible(TypeErasedCallbackPtr&& callback)
       : callback_(move(callback)) {}
 
   void call() const final { callback_->call(); }
@@ -32,7 +32,7 @@ private:
  *
  */
 struct EventProcessorImpl : public EventProcessor {
-  EventProcessorImpl(const ExceptionHandler& handler) : error_(handler) {}
+  explicit EventProcessorImpl(const ExceptionHandler& handler) : error_(handler) {}
 
   ~EventProcessorImpl() final {
     while (!tryClear()) {

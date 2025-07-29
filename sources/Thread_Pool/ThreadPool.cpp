@@ -20,7 +20,7 @@ namespace details {
  *
  */
 struct BSExecutor : public Manager::ExecutorInterface {
-  BSExecutor(uint8_t thread_count)
+  explicit BSExecutor(uint8_t thread_count)
       : thread_pool_(make_unique<BS_ThreadPool>(thread_count)) {}
 
   ~BSExecutor() final {

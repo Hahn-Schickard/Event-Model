@@ -11,7 +11,7 @@ using namespace std;
  *
  */
 struct SigSlotConnection : public Connection {
-  SigSlotConnection(sigslot::connection&& connection)
+  explicit SigSlotConnection(sigslot::connection&& connection)
       : connection_(move(connection)) {}
 
   ~SigSlotConnection() override = default;
