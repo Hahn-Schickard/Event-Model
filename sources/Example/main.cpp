@@ -17,7 +17,7 @@ enum class LotteryEventType : uint8_t { WON, DISQUALIFIED };
 mutex printer_mutex;
 
 void print(const string& msg) {
-  auto lock = lock_guard(printer_mutex);
+  auto lock = scoped_lock(printer_mutex);
   cout << msg << endl;
 }
 
@@ -83,7 +83,7 @@ void handleException(const exception_ptr& ex) {
       rethrow_exception(ex);
     }
   } catch (const exception& e) {
-    auto lock = lock_guard(printer_mutex);
+    auto lock = scoped_lock(printer_mutex);
     cerr << "Exception: " << e.what() << endl;
   }
 }
