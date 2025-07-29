@@ -118,8 +118,6 @@ template <typename Event> struct Source : public SourceInterface<Event> {
   using EventPtr = typename SourceInterface<Event>::EventPtr;
   using Callback = typename SourceInterface<Event>::Callback;
 
-  Source() : source_(details::makeDecoupledSource()) {}
-
   ~Source() override = default;
 
   ConnectionPtr subscribe(Callback&& handler) override {
@@ -142,7 +140,7 @@ template <typename Event> struct Source : public SourceInterface<Event> {
   }
 
 private:
-  details::DecoupledSourcePtr source_;
+  details::DecoupledSourcePtr source_ = details::makeDecoupledSource();
 };
 
 template <typename Event> using SourcePtr = std::shared_ptr<Source<Event>>;
