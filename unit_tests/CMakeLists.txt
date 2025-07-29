@@ -13,7 +13,7 @@ add_executable(${PROJECT_NAME}_Single_Threaded_Tests)
 
 target_sources(${PROJECT_NAME}_Single_Threaded_Tests
     PRIVATE
-        ${CMAKE_CURRENT_LIST_DIR}/testRunner.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/testRunnerSync.cpp
         ${GENERAL_TESTS}
 )
 
@@ -22,7 +22,6 @@ target_link_libraries(${PROJECT_NAME}_Single_Threaded_Tests
         GTest::gtest
         GTest::gmock
         ${PROJECT_NAME}_ST
-        ${PROJECT_NAME}_ThreadPool
 )
 
 PRINT_TARGET_PROPERTIES(${PROJECT_NAME}_Single_Threaded_Tests)
