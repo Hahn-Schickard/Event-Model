@@ -44,7 +44,12 @@ struct Lottery : public Source<LotteryEvent> {
 
   ~Lottery() override {
     print("~~~~~~~~~~~~ The Lottery Has Ended! ~~~~~~~~~~~~");
-    announceWinner();
+    try {
+      announceWinner();
+    } catch(...) {
+      // Make sure to handle exceptions in dtor
+      handleException(current_exception());
+    }
   }
 
   void setWinner(string name) { winner_ = move(name); }
