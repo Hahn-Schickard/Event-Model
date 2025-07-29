@@ -165,8 +165,8 @@ struct Animal : public Player {
       : Player(lottery, name, "Rawwwwr!") {}
 
   void handleEvent(const EventPtr& event) final {
-    if (event->getEventType() != LotteryEventType::DISQUALIFIED) {
-      if (event->getName() == name_) {
+    if (event->getName() == name_) {
+      if (event->getEventType() != LotteryEventType::DISQUALIFIED) {
         throw runtime_error("Wait, animals can enter and win lotteries?");
       }
     }
