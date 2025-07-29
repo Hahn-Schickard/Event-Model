@@ -120,7 +120,7 @@ struct Player {
   }
 
 protected:
-  void react(const string& msg) { print(name_ + ": " + msg); }
+  void react(const string& msg) const { print(name_ + ": " + msg); }
 
   string name_;
   ListenerPtr<LotteryEvent> listener_;
