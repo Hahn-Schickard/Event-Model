@@ -16,7 +16,7 @@ namespace Simple_Thread_Pool {
 /**
  * @brief Indicates that no thread-pool executor was set
  *
- * Call Manager::initialise() to set up an executor
+ * Call Simple_Thread_Pool::Manager::initialise() to set up an executor
  *
  */
 struct ExecutorNotInstantiated : std::invalid_argument {
@@ -34,10 +34,11 @@ struct EmptyTaskCallable : std::invalid_argument {
 
 /**
  * @brief Wrapper interface that is used to erase
- * Manager::ExecutorInterface::submitTask() callable argument type
+ * Simple_Thread_Pool::Manager::ExecutorInterface::submitTask() callable
+ * argument type
  *
- * It is used to avoid having to implement the Manager::submitTask() method
- * as a templated function
+ * It is used to avoid having to implement the
+ * Simple_Thread_Pool::Manager::submitTask() method as a templated function
  *
  */
 struct TypeErasedCallable {
@@ -51,7 +52,7 @@ using TypeErasedCallablePtr = std::unique_ptr<TEC>;
 using TEC_Ptr = TypeErasedCallablePtr;
 
 /**
- * @brief A singleton thread-pool manager interface
+ * @brief A singleton-like thread-pool manager interface
  *
  * Used to hide the concrete thread-pool implementation details and provide a
  * generic way of submiting tasks with the ability to wait for their execution
@@ -59,8 +60,8 @@ using TEC_Ptr = TypeErasedCallablePtr;
  */
 struct Manager {
   /**
-   * @brief Thread-pool executor interface. Used internally to hide the
-   * thread-pool implementation details
+   * @brief Pimpl interface for the thread-pool executor. Used internally to
+   * hide the thread-pool implementation details
    *
    * @note Do not use outside of the implementation details
    */
@@ -90,14 +91,14 @@ struct Manager {
 
   /**
    * @brief Destroys the internal thread-pool executor if one was setup with
-   * Manager::initialise() method call. Does nothing if no internal
-   * thread-pool executor was set up
+   * Simple_Thread_Pool::Manager::initialise() method call. Does nothing if no
+   * internal thread-pool executor was set up
    *
    * @attention Call this method before program is shutdown to avoid memory
    * leaks
    *
    */
-  static void terminate();
+  static void terminate() noexcept;
 
   ///@cond Do not document this block
   Manager() = delete;
@@ -114,11 +115,10 @@ struct Manager {
    *
    * @attention The completion token MAY throw any exception if the underlying
    * callback implementation throws exceptions
-   * @attention The completion token MAY throw a
-   * TypeErasedCallableNotImplemented exception if the an invalid callback
-   * wrapper was passed as an argument
    *
-   * @throws ExecutorNotInstantiated if Manager::initialise() was not called
+   * @throws Simple_Thread_Pool::ExecutorNotInstantiated if
+   * Manager::initialise() was not called
+   * @throws Simple_Thread_Pool::EmptyTaskCallable if given callback is not set
    *
    * @param callback - executable task wrapper
    * @param priority - execution priority, higher value means higher priority, 0
