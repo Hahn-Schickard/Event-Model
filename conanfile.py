@@ -15,7 +15,8 @@ class PackageConan(ConanFile):
     # @+ START USER META CONFIG
     license = "Apache 2.0"
     description = "Provides a generic observer pattern implementation"
-    topics = ("pattern", "event model", "observer", "listener", "multithreaded", "cpp17")
+    topics = ("pattern", "event model", "observer",
+              "listener", "multithreaded", "cpp17")
     settings = "os", "compiler", "build_type", "arch"
     options = {"shared": [True, False],
                "fPIC": [True, False],
@@ -61,11 +62,11 @@ class PackageConan(ConanFile):
         self.test_requires("gtest/[~1.16]")
         self.requires("sigslot/1.2.2",
                       visible=False
-        )
+                      )
         if self.options.multithreading:
             self.requires("bshoshany-thread-pool/5.0.0",
                           visible=False
-            )
+                          )
 
     def configure(self):
         # @+ START USER REQUIREMENTS OPTION CONFIGURATION
@@ -104,7 +105,7 @@ class PackageConan(ConanFile):
         copy(self, pattern='AUTHORS', dst='licenses', src=self.cwd)
 
     def package_info(self):
-        self.cpp_info.libs = collect_libs(self)
+        self.cpp_info.libs = ['EventModel_ThreadPool', 'EventModel']
         self.cpp_info.set_property("cmake_find_mode", "both")
         # @+ START USER DEFINES
         if self.options.multithreading:
