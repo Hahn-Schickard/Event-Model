@@ -6,7 +6,7 @@
 DOXYFILE_ENCODING      = UTF-8
 PROJECT_NAME           = "Event Model"
 PROJECT_NUMBER         =
-PROJECT_BRIEF          = "Provides a generic observer pattern implementation"
+PROJECT_BRIEF          = ""
 PROJECT_LOGO           =
 OUTPUT_DIRECTORY       = docs/
 CREATE_SUBDIRS         = YES
