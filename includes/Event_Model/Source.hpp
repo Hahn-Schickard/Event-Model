@@ -20,7 +20,8 @@ namespace Event_Model {
 namespace details {
 
 /**
- * @brief PImpl interface that enables full decoupling from templated code
+ * @brief PImpl interface for internal Event_Model::Source::subscribe() and
+ * Event_Model::Source::notify() method implementation
  *
  */
 struct DecoupledSource {
