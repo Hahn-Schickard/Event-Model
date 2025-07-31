@@ -3,13 +3,6 @@
 
 #include "../Listener.hpp"
 
-/**
- * @brief Internal implementation details for Event_Model library
- *
- * Symbols, defined in this namespace SHOULD NOT be used outside the library
- * implementation
- *
- */
 namespace Event_Model::details {
 /**
  * @brief Single-threaded Event_Model::Listener implementation
