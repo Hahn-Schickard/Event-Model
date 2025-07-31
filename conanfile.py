@@ -105,7 +105,8 @@ class PackageConan(ConanFile):
         copy(self, pattern='AUTHORS', dst='licenses', src=self.cwd)
 
     def package_info(self):
-        self.cpp_info.libs = ['EventModel_ThreadPool', 'EventModel']
+        self.cpp_info.libs = ['Event_Model_ThreadPool',
+                              'Event_Model_MT'] if self.options.multithreading else ['Event_Model_ST']
         self.cpp_info.set_property("cmake_find_mode", "both")
         # @+ START USER DEFINES
         if self.options.multithreading:
