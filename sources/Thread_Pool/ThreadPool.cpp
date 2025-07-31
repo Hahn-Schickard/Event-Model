@@ -84,8 +84,8 @@ void Manager::initialise(
   }
 }
 
-void Manager::terminate() {
-  if (!executor_) {
+void Manager::terminate() noexcept {
+  if (executor_) {
     executor_.reset();
   }
 }
