@@ -5,6 +5,10 @@ If you just need to dispatch events, without any logic or multithreading capabil
 ```cpp
 #include <Event_Model/ListenerBuilder.hpp>
 #include <Event_Model/Source.hpp>
+// Include the ThreadPool.hpp header if you are using multithreaded operation mode
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+#include <Event_Model/ThreadPool.hpp>
+#endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
 
 #include <iostream>
 #include <string>
@@ -26,6 +30,10 @@ void handleException(const std::exception_ptr& ex) {
 }
 
 int main() {
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+  // Setup the thread-pool manager if you are using multithreaded operation mode
+  Simple_Thread_Pool::Manager::initialise();
+#endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
   // Creating an event source is really simple
   auto source = std::make_shared<Event_Model::Source<std::string>>();
 
@@ -57,6 +65,12 @@ int main() {
 
   // You can still send notifications, even if no one is listening
   source->make_notify("No ones is listening");
+
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+  // Teardown the thread-pool manager if you are using multithreaded operation
+  // mode
+  Simple_Thread_Pool::Manager::terminate();
+#endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
 
   return 0;
 }
