@@ -1,4 +1,4 @@
-# OOP usage
+# Advanced usage
 
 If you want, you can customize how the **Source** class dispatches **Event** notifications and how the **Listener** class processes them by using Object Orientated Programming principles
 
@@ -27,11 +27,12 @@ private:
 using CustomSourcePtr = std::shared_ptr<CustomSource>;
 ```
 
+Take note, when expanding the **Source** class functionality, you **MUST** inherit from `Event_Model::Source`, **NOT** the `Event_Model::SourceInterface`! The `Event_Model::SourceInterface` is meant to be used when you are implementing a new **Source** from scratch. If you inherit from the `Event_Model::SourceInterface` class, you **MUST** implement the `Event_Model::SourceInterface::subscribe(Callback&&)` and `Event_Model::SourceInterface::notify(const EventPtr&)` methods.
+
 If you want to avoid relying on inheritance, you could use the composition principle instead. 
 
 ```cpp
 //SourceComposer.hpp
-
 #include <Event_Model/Source.hpp>
 #include <string>
 
@@ -60,6 +61,7 @@ private:
 ```cpp
 // CustomListener.hpp
 #include "CustomSource.hpp"
+#include "SourceComposer.hpp"
 
 #include <Event_Model/ListenerBuilder.hpp>
 #include <iostream>
@@ -68,16 +70,29 @@ struct CustomListener {
   // You can create an alias for the Event value type
   using EventPtr = Event_Model::Listener<std::string>::EventPtr;
 
-  // You can use the CustomSource class to limit CustomListener, so it
-  // can not accidentally subscribe to generic Sources
-  CustomListener(CustomSourcePtr source) {
-    // Since concrete listener implementation is not exposed, you need to 
+  // You can define a ctor that accepts any Event_Model::SourceInterface
+  // implementation with the correct template argument, take note,
+  // Event_Model::makeListener() will throw the
+  // Event_Model::SourceNotInstantiated exception if
+  // Event_Model::SourceInterfacePtr is empty
+  explicit CustomListener(
+      const Event_Model::SourceInterfacePtr<std::string>& source) {
+    // Since concrete listener implementation is not exposed, you need to
     // use composition instead of inheritance
     listener_ = Event_Model::makeListener<std::string>(
         [this](const EventPtr& event) { this->handleEvent(event); },
         [this](const std::exception_ptr& ex) { this->handleException(ex); },
-        std::move(source));
+        source);
   }
+
+  // You can use the CustomSource class to limit CustomListener, so it
+  // can not accidentally subscribe to generic Sources
+  explicit CustomListener(const CustomSourcePtr& source)
+      // std::dynamic_pointer_cast is used to reduce code duplication here, in
+      // real scenarios, you probably won't be defining the
+      // CustomListener(Event_Model::SourceInterfacePtr) ctor
+      : CustomListener(std::dynamic_pointer_cast<
+            Event_Model::SourceInterface<std::string>>(source)) {}
 
 private:
   // You can define the listener callback inside the CustomListener class
@@ -86,9 +101,9 @@ private:
   }
 
   // you can define the exception handler in the class as well, just keep
-  // in mind, that exceptions are thrown from your handleEvent() 
-  // implementation only. You wont catch exceptions from other listeners, 
-  // if that is what you desire, you need to define a shared exception 
+  // in mind, that exceptions are thrown from your handleEvent()
+  // implementation only. You wont catch exceptions from other listeners,
+  // if that is what you desire, you need to define a shared exception
   // handler
   void handleException(const std::exception_ptr& ex) {
     try {
@@ -108,8 +123,17 @@ private:
 
 ```cpp
 #include "CustomListener.hpp"
+// Include the ThreadPool.hpp header if you are using multithreaded operation mode
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+#include <Event_Model/ThreadPool.hpp>
+#endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
 
 int main() {
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+  // Setup the thread-pool manager if you are using multithreaded operation mode
+  Simple_Thread_Pool::Manager::initialise();
+#endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+
   // create custom source and listener instances
   auto source = std::make_shared<CustomSource>("Bob");
   auto listener = std::make_shared<CustomListener>(source);
@@ -125,6 +149,29 @@ int main() {
   source.reset();
   listener.reset();
 
+  {
+    // When using composition, you don't need to create a smart_ptr
+    // (you can, if you want to, thought)
+    auto composed_source = SourceComposer("Composed source");
+
+    // Creating a listener is almost the same as before, just use the
+    // getSource() method to obtain the Event_Model::SourceInterfacePtr instead
+    // of passing it yourself
+    listener = std::make_shared<CustomListener>(composed_source.getSource());
+
+    // You can only use the custom notifier
+    composed_source.say("Hello Galaxy!");
+
+    listener.reset();
+
+    // composed_source goes out of scope and get destroyed
+  }
+
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+  // Teardown the thread-pool manager if you are using multithreaded operation
+  // mode
+  Simple_Thread_Pool::Manager::terminate();
+#endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
   return 0;
 }
 ```
