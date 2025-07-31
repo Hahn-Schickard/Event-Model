@@ -25,6 +25,14 @@ struct ExecutorNotInstantiated : std::invalid_argument {
 };
 
 /**
+ * @brief Indicates that a given task callable was not initialized
+ *
+ */
+struct EmptyTaskCallable : std::invalid_argument {
+  EmptyTaskCallable() : invalid_argument("Given task callable is empty") {}
+};
+
+/**
  * @brief Wrapper interface that is used to erase
  * Manager::ExecutorInterface::submitTask() callable argument type
  *

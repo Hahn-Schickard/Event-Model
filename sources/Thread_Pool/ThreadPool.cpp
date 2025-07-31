@@ -93,7 +93,11 @@ void Manager::terminate() noexcept {
 [[nodiscard]] future<void> Manager::submitTask(
     TypeErasedCallablePtr&& callback, int8_t priority) {
   if (executor_) {
-    return executor_->submitTask(move(callback), priority);
+    if (callback) {
+      return executor_->submitTask(move(callback), priority);
+    } else {
+      throw EmptyTaskCallable();
+    }
   } else {
     throw ExecutorNotInstantiated();
   }
