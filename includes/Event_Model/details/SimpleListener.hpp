@@ -15,7 +15,7 @@ namespace Event_Model::details {
  * @brief Single-threaded Event_Model::Listener implementation
  *
  * @tparam Event - dispatched notification data type, same as the
- * SourceInterface<Event>
+ * Event_Model::SourceInterface<Event>
  */
 template <typename Event> struct SimpleListener : public Listener<Event> {
   using EventPtr = typename Listener<Event>::EventPtr;
@@ -33,8 +33,8 @@ template <typename Event> struct SimpleListener : public Listener<Event> {
   }
 
   /**
-   * @brief Automatically disconnects from Event_Model::Source after the last
-   * dispatched event was processed
+   * @brief Automatically disconnects from Event_Model::SourceInterface after
+   * the last dispatched event was processed
    *
    */
   ~SimpleListener() final = default;

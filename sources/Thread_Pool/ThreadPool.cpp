@@ -16,7 +16,8 @@ using namespace std;
  */
 namespace details {
 /**
- * @brief Concrete implementation of the Manager::ExecutorInterface PImpl
+ * @brief Concrete implementation of the
+ * Simple_Thread_Pool::Manager::ExecutorInterface PImpl
  *
  */
 struct BSExecutor : public Manager::ExecutorInterface {

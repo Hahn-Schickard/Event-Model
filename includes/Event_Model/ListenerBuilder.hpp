@@ -17,12 +17,12 @@ using ListenerType = Event_Model::details::SimpleListener<Event>;
 
 namespace Event_Model {
 /**
- * @brief Used to create the correct Listener instance, based the operation
+ * @brief Used to create the correct listener instance, based the operation
  * mode.
  *
  * If library is configured to work in multithreaded operation mode, uses
- * AsyncListener as the concrete Listener implementation, otherwise
- * SimpleListener implementation is used
+ * Event_Model::details::AsyncListener as the concrete Listener implementation,
+ * otherwise Event_Model::details::SimpleListener implementation is used
  *
  * @tparam Event - notification event type
  * @param callback - a callable object that is used to process the event
@@ -32,7 +32,7 @@ namespace Event_Model {
  * @param source - event source that will be listened to
  * @param priority - event processing priority, only used in
  * multi-threaded mode
- * @return ListenerPtr<Event> - correct listener implementation
+ * @return Event_Model::ListenerPtr<Event> - correct listener implementation
  */
 template <typename Event>
 ListenerPtr<Event> makeListener(typename Listener<Event>::Callback&& callback,

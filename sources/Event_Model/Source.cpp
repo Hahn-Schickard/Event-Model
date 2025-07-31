@@ -7,7 +7,7 @@ using namespace std;
 
 /**
  * @brief Wrapped sigslot::connection to auto-manage connection lifetime with
- * ConnectionPtr
+ * Event_Model::Connection
  *
  */
 struct SigSlotConnection : public Connection {
@@ -26,7 +26,8 @@ private:
 };
 
 /**
- * @brief Concrete implementation for DecoupledSource with sigslot::signal
+ * @brief Concrete implementation for Event_Model::details::DecoupledSource
+ * PImpl
  *
  */
 struct SigSlotSource : public DecoupledSource {

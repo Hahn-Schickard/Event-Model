@@ -34,7 +34,8 @@ struct DecoupledSource {
 using DecoupledSourcePtr = std::unique_ptr<DecoupledSource>;
 
 /**
- * @brief Helper method to obtain the concrete DecoupledSource implementation
+ * @brief Helper method to obtain the concrete
+ * Event_Model::details::DecoupledSource implementation
  *
  * @return DecoupledSourcePtr
  */
@@ -45,7 +46,7 @@ DecoupledSourcePtr makeDecoupledSource();
  * set Event Value notifications
  *
  * @tparam Event - dispatched notification data type, same as
- * SourceInterface<Event>
+ * Event_Model::SourceInterface<Event>
  */
 template <typename Event> struct SourceCallback : public TypeErasedCallback {
   using EventPtr = typename SourceInterface<Event>::EventPtr;
@@ -57,7 +58,7 @@ template <typename Event> struct SourceCallback : public TypeErasedCallback {
   void call() const override {
     if (value_) {
 #ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
-      // ensure that no new new event value can set while Listeners are being
+      // ensure that no new new event value can set while listeners are being
       // notified
       std::unique_lock guard(mx_);
 #endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
@@ -76,7 +77,7 @@ template <typename Event> struct SourceCallback : public TypeErasedCallback {
    */
   static void value(const EventPtr& value) {
 #ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
-    // ensure that no Listeners can can be notified while a new event value
+    // ensure that no listeners can can be notified while a new event value
     // is being set
     std::unique_lock guard(mx_);
 #endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
@@ -110,10 +111,10 @@ struct EmptyEventValue : std::invalid_argument {
 };
 
 /**
- * @brief Concrete implementation of SourceInterface class
+ * @brief Concrete implementation of Event_Model::SourceInterface class
  *
  * @tparam Event - dispatched notification data type, same as the
- * SourceInterface<Event>
+ * Event_Model::SourceInterface<Event>
  */
 template <typename Event> struct Source : public SourceInterface<Event> {
   using EventPtr = typename SourceInterface<Event>::EventPtr;

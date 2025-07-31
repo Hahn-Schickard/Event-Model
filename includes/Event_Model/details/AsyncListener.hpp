@@ -8,7 +8,7 @@
 namespace Event_Model::details {
 
 /**
- * @brief PImpl interface for internal event processing mechanism
+ * @brief PImpl interface for internal listener event processing mechanism
  *
  */
 struct EventProcessor {
@@ -17,13 +17,14 @@ struct EventProcessor {
    * submitted tasks were processed
    *
    * @attention This MAY be infinitely blocking, if one of the submitted
-   * TypeErasedCallback::call() executions is infinitely blocking
+   * Event_Model::details::TypeErasedCallback::call() executions is infinitely
+   * blocking
    *
    */
   virtual ~EventProcessor() = default;
 
   /**
-   * @brief Set the event processing priority for the ThreadPool task
+   * @brief Set the event processing priority for the thread pool tasks
    *
    * @attention Priority value is ignored if CMake option PRIORITY_LISTENERS is
    * set to OFF
@@ -44,20 +45,22 @@ struct EventProcessor {
 using EventProcessorPtr = std::unique_ptr<EventProcessor>;
 
 /**
- * @brief Helper method to obtain the concrete EventProcessor implementation
+ * @brief Helper method to obtain the concrete
+ * Event_Model::details::EventProcessor implementation
  *
  * @param exception_handler - a callable object that is used to handle any
  * thrown exceptions when event notifications are being processed
- * @return EventProcessorPtr - concrete EventProcessor interface implementation
+ * @return EventProcessorPtr - concrete Event_Model::details::EventProcessor
+ * interface implementation
  */
 EventProcessorPtr makeEventProcessor(const ExceptionHandler& exception_handler);
 
 /**
  * @brief Type Erased Wrapper for the event handler callback, used by the
- * EventProcessor
+ * Event_Model::details::EventProcessor
  *
  * @tparam Event - notification event data type, same as the
- * SourceInterface<Event>
+ * Event_Model::SourceInterface<Event>
  */
 template <typename Event>
 struct AsyncListenerCallback : public TypeErasedCallback {
@@ -85,7 +88,7 @@ private:
  * @brief Multi-threaded Event_Model::Listener implementation
  *
  * @tparam Event - dispatched notification data type, same as the
- * SourceInterface<Event>
+ * Event_Model::SourceInterface<Event>
  */
 template <typename Event> struct AsyncListener : public Listener<Event> {
   using EventPtr = typename Listener<Event>::EventPtr;
@@ -104,8 +107,8 @@ template <typename Event> struct AsyncListener : public Listener<Event> {
   }
 
   /**
-   * @brief Disconnect from the Event_Model::Source and wait until all of the
-   * dispatched event processing completion tokens were cleared
+   * @brief Disconnect from the Event_Model::SourceInterface and wait until all
+   * of the dispatched event processing completion tokens were cleared
    *
    * @attention May block infdefinetfly if given callback can infinitely block
    *
@@ -118,7 +121,7 @@ template <typename Event> struct AsyncListener : public Listener<Event> {
   }
 
   /**
-   * @brief Set the event processing priority for the ThreadPool task
+   * @brief Set the event processing priority for the thread-pool tasks
    *
    * @attention Priority value is ignored if CMake option PRIORITY_LISTENERS is
    * set to OFF

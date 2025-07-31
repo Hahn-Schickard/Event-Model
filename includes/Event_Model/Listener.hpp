@@ -10,7 +10,7 @@
 namespace Event_Model {
 
 /**
- * @brief Indicates that a given Source is not set
+ * @brief Indicates that a given Event_Model::Source is not set
  *
  */
 struct SourceNotInstantiated : std::invalid_argument {
@@ -19,10 +19,10 @@ struct SourceNotInstantiated : std::invalid_argument {
 };
 
 /**
- * @brief Indicates that a given callback no longer exists
+ * @brief Indicates that a given Event Handler callback no longer exists
  *
  * This can happen if the given callback was destroyed or otherwise deallocated
- * before the Listener was destroyed
+ * before the Event_Model::Listener was destroyed
  */
 struct CallbackNotAvailable : std::runtime_error {
   CallbackNotAvailable() : runtime_error("Event handler callback is not set") {}
@@ -31,7 +31,7 @@ struct CallbackNotAvailable : std::runtime_error {
 using ExceptionHandler = std::function<void(const std::exception_ptr&)>;
 
 /**
- * @brief Base Listener implementation that handles event notifications and any
+ * @brief Base listener implementation that handles event notifications and any
  * exceptions thrown from said event notifications
  *
  * @note Full implementation details are hidden, this class functions as a
@@ -45,9 +45,9 @@ template <typename Event> struct Listener {
 
 protected:
   /**
-   * @brief Create the base Listener implementation
+   * @brief Create the base listener implementation
    *
-   * @attention DO NOT create Listener instances on your own. Use
+   * @attention DO NOT create listener instances on your own. Use
    * makeListener() builder function from the ListenerBuilder.hpp header
    *
    * @param callback - a callable object that is used to process the event
@@ -61,7 +61,7 @@ protected:
   virtual ~Listener() = default;
 
   /**
-   * @brief Default event handler implementation, used by concrete Listener
+   * @brief Default event handler implementation, used by concrete listener
    * implementations
    *
    * @param event - dispatched event notification

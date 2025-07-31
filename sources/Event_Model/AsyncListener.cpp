@@ -13,7 +13,7 @@ using STPM = STP::Manager;
 
 /**
  * @brief A conversion class that helps to convert
- * Event_Model::details::TypeErasedCallable into
+ * Event_Model::details::TypeErasedCallback into
  * Simple_Thread_Pool::TypeErasedCallable
  *
  */
@@ -28,7 +28,8 @@ private:
 };
 
 /**
- * @brief Concrete implementation of the Event_Model::EventProcessor PImpl
+ * @brief Concrete implementation of the Event_Model::details::EventProcessor
+ * PImpl
  *
  */
 struct EventProcessorImpl : public EventProcessor {
