@@ -123,7 +123,7 @@ template <typename Event> struct Source : public SourceInterface<Event> {
 
   ~Source() override = default;
 
-  ConnectionPtr subscribe(Callback&& handler) override {
+  ConnectionPtr subscribe(Callback&& handler) final {
     if (handler) {
       auto tes =
           std::make_unique<details::SourceCallback<Event>>(std::move(handler));
@@ -133,7 +133,7 @@ template <typename Event> struct Source : public SourceInterface<Event> {
     }
   }
 
-  void notify(const EventPtr& event) override {
+  void notify(const EventPtr& event) final {
     if (event) {
       details::SourceCallback<Event>::value(event);
       source_->notify();
