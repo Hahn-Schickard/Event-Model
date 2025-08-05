@@ -127,8 +127,10 @@ elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
     # Enable runtime stack buffer overrun checks
     add_compile_options(/RTC1)
 
-    # Enable safe exception handling
-    add_link_options(/SAFESEH)
+    if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "X86")
+        # Enable safe exception handling
+        add_link_options(/SAFESEH)
+    endif("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "X86")
 
     # Enable DEP/NX compatibility
     add_link_options(/NXCOMPAT)
