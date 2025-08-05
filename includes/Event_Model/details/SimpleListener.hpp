@@ -10,7 +10,7 @@ namespace Event_Model::details {
  * @tparam Event - dispatched notification data type, same as the
  * Event_Model::SourceInterface<Event>
  */
-template <typename Event> struct SimpleListener : public Listener<Event> {
+template <typename Event> struct SimpleListener final : public Listener<Event> {
   using EventPtr = typename Listener<Event>::EventPtr;
   using Callback = typename Listener<Event>::Callback;
 

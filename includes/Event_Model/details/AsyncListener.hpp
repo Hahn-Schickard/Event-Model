@@ -90,7 +90,7 @@ private:
  * @tparam Event - dispatched notification data type, same as the
  * Event_Model::SourceInterface<Event>
  */
-template <typename Event> struct AsyncListener : public Listener<Event> {
+template <typename Event> struct AsyncListener final : public Listener<Event> {
   using EventPtr = typename Listener<Event>::EventPtr;
   using Callback = typename Listener<Event>::Callback;
 

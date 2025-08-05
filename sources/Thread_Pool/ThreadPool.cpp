@@ -20,7 +20,7 @@ namespace details {
  * Simple_Thread_Pool::Manager::ExecutorInterface PImpl
  *
  */
-struct BSExecutor : public Manager::ExecutorInterface {
+struct BSExecutor final : public Manager::ExecutorInterface {
   explicit BSExecutor(uint8_t thread_count)
       : thread_pool_(make_unique<BS_ThreadPool>(thread_count)) {}
 

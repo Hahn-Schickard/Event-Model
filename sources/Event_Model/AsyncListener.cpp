@@ -32,7 +32,7 @@ private:
  * PImpl
  *
  */
-struct EventProcessorImpl : public EventProcessor {
+struct EventProcessorImpl final: public EventProcessor {
   explicit EventProcessorImpl(const ExceptionHandler& handler)
       : error_(handler) {}
 
