@@ -111,12 +111,11 @@ if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang" OR "${CMAKE_CXX_COMPILER_ID}" ST
     endif()
 elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
     message(STATUS "Setting MSVC specific compiler flags")
+    # Not the best idea to export all the symbols, but it does greatly simplify Windows/Unix portability
+    set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 
     # Enable warnings (equivalent to -Wall -Wextra)
     add_compile_options(/W4)
-
-    # Treat warnings as errors (optional, similar to -Werror)
-    # add_compile_options(/WX)
 
     # Enable buffer security checks (/GS is on by default in MSVC)
     add_compile_options(/GS)

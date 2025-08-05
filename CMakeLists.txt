@@ -25,7 +25,6 @@ set(PUBLIC_INCLUDES_DIR "${INCLUDES_DIR}/public")
 set(PRIVATE_INCLUDES_DIR "${INCLUDES_DIR}/private")
 set(CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 
 option(VERBOSE_FILE_INCLUSION "Prints all included header files" ON)
 option(RUN_TESTS "Enables Unit tests runner (Requires GTest framework)" ON)

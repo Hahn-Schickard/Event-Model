@@ -83,7 +83,6 @@ if(MULTITHREADING)
 
     PRINT_TARGET_PROPERTIES(${TARGET}_MT)
 endif(MULTITHREADING)
-
 #@- =========================== END OF USER CONFIGURATION ===============================
 
 INSTALL_HEADERS(HEADERS "${THIS_INCLUDES}")
