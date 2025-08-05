@@ -17,7 +17,9 @@ protected:
 TEST_F(SourceTests, throwsEmptyCallback) {
   using IntEventCallback = function<void(const shared_ptr<int>&)>;
 
-  EXPECT_THROW({ source_->subscribe(IntEventCallback()); }, EmptyCallback);
+  EXPECT_THROW(
+      { auto connection = source_->subscribe(IntEventCallback()); },
+      EmptyCallback);
 }
 
 TEST_F(SourceTests, throwsEmptyEventValue) {
