@@ -6,7 +6,7 @@ This project utilizes the [conan package manager](https://conan.io/) to manage t
 
 ## Hahn-Schickard Conan repository
 
-The precompiled package and it's recipe can be accessed from Hahn-Schickard conan repository. If you do not haver it in your conan remotes list, you can add it with the following command:
+The precompiled package and it's recipe can be accessed from Hahn-Schickard conan repository. If you do not have it in your conan remotes list, you can add it with the following command:
 
 ```bash
 conan remote add hahn-schickard https://conan-repo.hahn-schickard.de/artifactory/api/conan/hs-artifactory

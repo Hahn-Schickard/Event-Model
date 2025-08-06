@@ -3,6 +3,7 @@
 If you just need to dispatch events, without any logic or multithreading capabilities, you can use the `Event_Model::Source<Event>` class as is.
 
 ```cpp
+//main.cpp
 #include <Event_Model/ListenerBuilder.hpp>
 #include <Event_Model/Source.hpp>
 // Include the ThreadPool.hpp header if you are using multithreaded operation mode
@@ -34,27 +35,30 @@ int main() {
   // Setup the thread-pool manager if you are using multithreaded operation mode
   Simple_Thread_Pool::Manager::initialise();
 #endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
-  // Creating an event source is really simple
+  // First, create the source object, since it is required for listener creation
   auto source = std::make_shared<Event_Model::Source<std::string>>();
 
-  // You can create event listeners from free functions
+  // Then, create event listeners as needed 
+  // You can pass free functions to process your event
   auto listener_a = Event_Model::makeListener<std::string>(
       &handleEvent, &handleException, source);
 
   // Or you can pass Callable objects, like lambdas
   auto listener_b = Event_Model::makeListener<std::string>(
-      // You can suppress event value if you don't need it
+      // You can suppress the event value if you don't need to process it
       [](const std::shared_ptr<std::string>&) {
         // You can safely throw exceptions, since they will be handled by your
         // handleException() function
-        throw std::runtime_error("I dont want to listen!");
+        throw std::runtime_error("I don't want to listen!");
       },
       &handleException, source);
 
-  // Dispatch events to registered listeners
+  // To dispatch events to all registered listeners, use the notify() method
   source->notify(std::make_shared<std::string>("Hello World!"));
 
-  // Ignore new events and wait until last dispatched event was processed
+  // Unsubscribing is done via destruction
+  // Take note, this will wait until the last event, that was received before 
+  // the destruction call, has been processed
   listener_b.reset();
 
   // You can use a helper method to create EventPtr instances

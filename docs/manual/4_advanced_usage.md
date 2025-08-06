@@ -58,6 +58,8 @@ private:
 
 ## Custom Listener
 
+To customize the listener, you **CAN ONY** use the composition principle. This is because the concrete implementation of the **Listener** class is not exposed. The exported Event_Model::Listener does not call the `Event_Model::SourceInterface::subscribe()` method, it only provides the thread-safe callback handler implementation. The `Event_Model::SourceInterface::subscribe()` method is called in either the Event_Model::details::SimpleListener or the Event_Model::details::AsyncListener classes, based on the chosen operation mode.
+
 ```cpp
 // CustomListener.hpp
 #include "CustomSource.hpp"
