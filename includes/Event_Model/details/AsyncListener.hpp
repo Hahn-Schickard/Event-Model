@@ -77,7 +77,7 @@ struct AsyncListenerCallback final : public TypeErasedCallback {
   AsyncListenerCallback(const EventPtr& argument, const Callback& callback)
       : argument_(argument), callback_(callback) {}
 
-  void call() const { callback_(argument_); }
+  void call() const override { callback_(argument_); }
 
 private:
   EventPtr argument_;
@@ -113,7 +113,7 @@ template <typename Event> struct AsyncListener final : public Listener<Event> {
    * @attention May block infdefinetfly if given callback can infinitely block
    *
    */
-  ~AsyncListener() {
+  ~AsyncListener() override {
     if (this->connection_) {
       this->connection_.reset();
     }

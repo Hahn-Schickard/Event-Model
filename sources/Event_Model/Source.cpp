@@ -14,7 +14,7 @@ struct SigSlotConnection final : public Connection {
   explicit SigSlotConnection(sigslot::connection&& connection)
       : connection_(move(connection)) {}
 
-  ~SigSlotConnection() = default;
+  ~SigSlotConnection() override = default;
   SigSlotConnection(SigSlotConnection&&) = default;
   SigSlotConnection& operator=(SigSlotConnection&&) = default;
 
@@ -37,15 +37,15 @@ struct SigSlotSource final : public DecoupledSource {
   using Dispatcher = sigslot::signal_st<>;
 #endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
 
-  ~SigSlotSource() = default;
+  ~SigSlotSource() override = default;
 
-  ConnectionPtr subscribe(TypeErasedCallbackPtr&& callback) {
+  ConnectionPtr subscribe(TypeErasedCallbackPtr&& callback) override {
     auto connection =
         signal_.connect(&TypeErasedCallback::call, move(callback));
     return make_shared<SigSlotConnection>(move(connection));
   }
 
-  void notify() { signal_(); }
+  void notify() override { signal_(); }
 
 private:
   Dispatcher signal_;
