@@ -17,11 +17,11 @@ using STPM = STP::Manager;
  * Simple_Thread_Pool::TypeErasedCallable
  *
  */
-struct CallableConvertible : public STP::TypeErasedCallable {
+struct CallableConvertible final : public STP::TypeErasedCallable {
   explicit CallableConvertible(TypeErasedCallbackPtr&& callback)
       : callback_(move(callback)) {}
 
-  void call() const final { callback_->call(); }
+  void call() const { callback_->call(); }
 
 private:
   TypeErasedCallbackPtr callback_;
@@ -36,15 +36,15 @@ struct EventProcessorImpl final: public EventProcessor {
   explicit EventProcessorImpl(const ExceptionHandler& handler)
       : error_(handler) {}
 
-  ~EventProcessorImpl() final {
+  ~EventProcessorImpl() {
     while (!tryClear()) {
       this_thread::sleep_for(STPM::clearDuration());
     }
   }
 
-  void priority(int8_t priority) final { priority_ = priority; }
+  void priority(int8_t priority) { priority_ = priority; }
 
-  void process(TypeErasedCallbackPtr&& callback) final {
+  void process(TypeErasedCallbackPtr&& callback) {
     auto callable = make_unique<CallableConvertible>(move(callback));
     auto result = STPM::submitTask(move(callable), priority_);
     {

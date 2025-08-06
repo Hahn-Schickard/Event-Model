@@ -63,7 +63,7 @@ EventProcessorPtr makeEventProcessor(const ExceptionHandler& exception_handler);
  * Event_Model::SourceInterface<Event>
  */
 template <typename Event>
-struct AsyncListenerCallback : public TypeErasedCallback {
+struct AsyncListenerCallback final : public TypeErasedCallback {
   using EventPtr = typename Listener<Event>::EventPtr;
   using Callback = typename Listener<Event>::Callback;
 
@@ -77,7 +77,7 @@ struct AsyncListenerCallback : public TypeErasedCallback {
   AsyncListenerCallback(const EventPtr& argument, const Callback& callback)
       : argument_(argument), callback_(callback) {}
 
-  void call() const final { callback_(argument_); }
+  void call() const { callback_(argument_); }
 
 private:
   EventPtr argument_;
@@ -113,7 +113,7 @@ template <typename Event> struct AsyncListener final : public Listener<Event> {
    * @attention May block infdefinetfly if given callback can infinitely block
    *
    */
-  ~AsyncListener() final {
+  ~AsyncListener() {
     if (this->connection_) {
       this->connection_.reset();
     }

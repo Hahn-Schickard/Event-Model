@@ -10,11 +10,11 @@ using namespace std;
  * Event_Model::Connection
  *
  */
-struct SigSlotConnection : public Connection {
+struct SigSlotConnection final : public Connection {
   explicit SigSlotConnection(sigslot::connection&& connection)
       : connection_(move(connection)) {}
 
-  ~SigSlotConnection() override = default;
+  ~SigSlotConnection() = default;
   SigSlotConnection(SigSlotConnection&&) = default;
   SigSlotConnection& operator=(SigSlotConnection&&) = default;
 
@@ -30,22 +30,22 @@ private:
  * PImpl
  *
  */
-struct SigSlotSource : public DecoupledSource {
+struct SigSlotSource final : public DecoupledSource {
 #ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
   using Dispatcher = sigslot::signal<>;
 #else
   using Dispatcher = sigslot::signal_st<>;
 #endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
 
-  ~SigSlotSource() override = default;
+  ~SigSlotSource() = default;
 
-  ConnectionPtr subscribe(TypeErasedCallbackPtr&& callback) override {
+  ConnectionPtr subscribe(TypeErasedCallbackPtr&& callback) {
     auto connection =
         signal_.connect(&TypeErasedCallback::call, move(callback));
     return make_shared<SigSlotConnection>(move(connection));
   }
 
-  void notify() override { signal_(); }
+  void notify() { signal_(); }
 
 private:
   Dispatcher signal_;

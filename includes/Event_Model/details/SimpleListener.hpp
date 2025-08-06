@@ -30,7 +30,7 @@ template <typename Event> struct SimpleListener final : public Listener<Event> {
    * the last dispatched event was processed
    *
    */
-  ~SimpleListener() final = default;
+  ~SimpleListener() = default;
 };
 } // namespace Event_Model::details
 

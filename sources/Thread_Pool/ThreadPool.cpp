@@ -24,14 +24,14 @@ struct BSExecutor final : public Manager::ExecutorInterface {
   explicit BSExecutor(uint8_t thread_count)
       : thread_pool_(make_unique<BS_ThreadPool>(thread_count)) {}
 
-  ~BSExecutor() final {
+  ~BSExecutor() {
     unique_lock guard(mx_);
     thread_pool_->purge();
     thread_pool_.reset();
   }
 
   [[nodiscard]] future<void> submitTask(
-      TypeErasedCallablePtr&& callback, int8_t priority) final {
+      TypeErasedCallablePtr&& callback, int8_t priority) {
     unique_lock guard(mx_);
     // use raw pointers, to create a copyable function
     auto* raw_ptr = callback.release();
