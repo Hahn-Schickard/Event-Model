@@ -63,8 +63,6 @@ string(CONCAT PRIORITY_LISTENERS_DESCRIPTION
 option(PRIORITY_LISTENERS ${PRIORITY_LISTENERS_DESCRIPTION} OFF)
 #@- ===================== END OF USER CONFIGURATION ================================
 
-find_package(GTest REQUIRED)
-
 #@+ ======================== User PACKAGES configuration ===========================
 find_package(PalSigslot)
 
@@ -83,6 +81,8 @@ endif(CMAKE_CONAN)
 
 add_subdirectory(sources)
 if(RUN_TESTS)
+    find_package(GTest REQUIRED)
+
     enable_testing()
     add_subdirectory(unit_tests)
 endif(RUN_TESTS)
