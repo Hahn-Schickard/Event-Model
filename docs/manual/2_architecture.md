@@ -6,7 +6,7 @@ As stated in the beginning, the main goal of this project is to implement the [*
 
 @image html images/Simplified_Event_Model.png width=800px
 
-The shown class diagram differs a bit from the original [*Observer*](https://archive.org/details/designpatternsel00gamm/page/292/mode/2up) pattern, since it introduces the `Connection` class. This class removes the **Listener** lifetime management responsibility from the **Source** and moves it instead to the **Listener**. As long as the `Connection` class lives, **Event** notifications are sent from the **Source** to the **Listener**. Since the **Listener** exclusively owns the `Connection` class, **Event** notifications are sent to the **Listener** as long as it is alive.
+The shown class diagram differs a bit from the original [*Observer*](https://archive.org/details/designpatternsel00gamm/page/292/mode/2up) pattern, since it introduces the `Connection` class, which is inspired by Boost.Signals2 and [Pierre-Antoine Lacaze's Sigslot](https://github.com/palacaze/sigslot) libraries. This class removes the **Listener** lifetime management responsibility from the **Source** and moves it instead to the **Listener**. As long as the `Connection` class lives, **Event** notifications are sent from the **Source** to the **Listener**. Since the **Listener** exclusively owns the `Connection` class, **Event** notifications are sent to the **Listener** as long as it is alive.
 
 However, since one of the design goals of this project is to have full decoupling from the implementation details, the reality of this design is much closer, though not exact, to the one shown bellow.
 
