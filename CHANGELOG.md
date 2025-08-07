@@ -1,4 +1,77 @@
 # Changelog
+## [0.5.0] - not released
+### Added
+ - compiler hardening settings
+ - UML Class Diagrams
+ - installation documentation
+ - architecture documentation
+ - advanced usage documentation
+ - sigslot v1.2.2 as an invisible dependency
+ - bshoshany-thread-pool v5.0.0 as an invisible dependency
+ - Cmake `MULTITHREADING` option
+ - conan `multithreading` option
+ - Cmake `PRIORITY_LISTENERS` option
+ - conan `priority_listeners` option
+ - `Event_Model::Connection` pure virtual class
+ - `Event_Model::ConnectionPtr` `std::shared_ptr` alias
+ - `Event_Model::SourceInterface` pure virtual class
+ - `Event_Model::SourceInterfacePtr` `std::shared_ptr` alias
+ - `Event_Model::details::TypeErasedCallback` pure virtual class
+ - `Event_Model::details::TypeErasedCallbackPtr` `std::unique_ptr` alias
+ - `Event_Model::details::DecoupledSource` pure virtual class
+ - `Event_Model::details::DecoupledSourcePtr` `std::unique_ptr` alias
+ - `Event_Model::details::SourceCallback` class
+ - `Event_Model::EmptyCallback` exception
+ - `Event_Model::EmptyEventValue` exception
+ - `Event_Model::Source` class
+ - `Event_Model::SourcePtr` `std::shared_ptr` alias
+ - `Event_Model::SourceNotInstantiated` exception
+ - `Event_Model::CallbackNotAvailable` exception
+ - `Event_Model::Listener` class
+ - `Event_Model::ListenerPtr` `std::shared_ptr` alias
+ - `Event_Model::details::SimpleListener` class
+ - `Event_Model::details::EventProcessor` pure virtual class
+ - `Event_Model::details::EventProcessorPtr` `std::unique_ptr` alias
+ - `Event_Model::details::AsyncListenerCallback` class
+ - `Event_Model::details::AsyncListener` class
+ - `Event_Model::makeListener()` function 
+ - `Event_Model::details::SigSlotConnection` class
+ - `Event_Model::details::SigSlotSource` class
+ - `Event_Model::details::CallableConvertible` class
+ - `Event_Model::details::EventProcessorImpl` class
+ - `Simple_Thread_Pool::ExecutorNotInstantiated` exception
+ - `Simple_Thread_Pool::EmptyTaskCallable` exception
+ - `Simple_Thread_Pool::TypeErasedCallable` pure virtual class
+ - `Simple_Thread_Pool::TEC` `Simple_Thread_Pool::TypeErasedCallable` class alias
+ - `Simple_Thread_Pool::TypeErasedCallablePtr` `std::unique_ptr` alias
+ - `Simple_Thread_Pool::TEC_Ptr` `Simple_Thread_Pool::TypeErasedCallablePtr` alias
+ - `Simple_Thread_Pool::Manager` class
+ - `Simple_Thread_Pool::Manager::ExecutorInterface` class
+ - `Simple_Thread_Pool::Manager::ExecutorPtr` `std::unique_ptr` alias
+ - `Simple_Thread_Pool::details::BSExecutor` class
+
+### Changed
+ - package type from header-only to library
+ - documentation intro
+ - basic usage documentation
+ - Doxygen style
+ - gtest to be explicitly built as shared dependency 
+
+### Removed
+ - stoppable dependency
+ - threadsafe_containers dependency
+ - conan `Multithreading` option
+ - `EventSourceInterface` class
+ - `EventListenerInterface` class
+ - `EventSource` class
+ - `AsyncEventSource` class
+ - `EventSourceIsNotInstantiated` exception
+ - `CalledBaseHandleEventImplementation` exception
+ - `HandleEventCallback` callable alias
+ - `EventSourceInterfacePtr` alias
+ - `EventSourcePtr` alias
+ - `AsyncEventSourcePtr` alias
+
 ## [0.4.1] - 2025.05.23
 ### Changed
  - gtest to v1.16
