@@ -27,7 +27,7 @@ struct BSExecutor final : public Manager::ExecutorInterface {
   ~BSExecutor() override {
     unique_lock guard(mx_);
     thread_pool_->purge();
-    thread_pool_.reset();
+    thread_pool_ = nullptr;
   }
 
   [[nodiscard]] future<void> submitTask(
