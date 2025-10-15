@@ -49,7 +49,7 @@ protected:
    * @brief Create the base listener implementation
    *
    * @attention DO NOT create listener instances on your own. Use
-   * makeListener() builder function from the ListenerBuilder.hpp header
+   * makeListener() builder function from the ListenerFactory.hpp header
    *
    * @param callback - a callable object that is used to process the event
    * notification. Preferably, lambdas or std::function instances

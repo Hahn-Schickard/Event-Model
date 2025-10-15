@@ -65,7 +65,7 @@ To customize the listener, you **CAN ONY** use the composition principle. This i
 #include "CustomSource.hpp"
 #include "SourceComposer.hpp"
 
-#include <Event_Model/ListenerBuilder.hpp>
+#include <Event_Model/ListenerFactory.hpp>
 #include <iostream>
 
 struct CustomListener {

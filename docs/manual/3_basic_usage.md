@@ -4,7 +4,7 @@ If you just need to dispatch events, without any logic or multithreading capabil
 
 ```cpp
 //main.cpp
-#include <Event_Model/ListenerBuilder.hpp>
+#include <Event_Model/ListenerFactory.hpp>
 #include <Event_Model/Source.hpp>
 // Include the ThreadPool.hpp header if you are using multithreaded operation mode
 #ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4

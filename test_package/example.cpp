@@ -1,4 +1,4 @@
-#include <Event_Model/ListenerBuilder.hpp>
+#include <Event_Model/ListenerFactory.hpp>
 #include <Event_Model/Source.hpp>
 
 #ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
@@ -46,14 +46,14 @@ int main() {
     {
       auto listener = make_shared<Printer>(source);
       source->notify(make_shared<string>("Hello World!"));
-      #ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
-        source->make_notify("Testing multi-threaded usecase!");
-        #ifdef __EVENT_MODEL_PRIORITY_QUEUE_CXX_17_7ADD
-        source->make_notify("Testing priority-listener usecase!");
-        #endif
-      #else
-        source->make_notify("Testing single-threaded usecase!");
-      #endif      
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+      source->make_notify("Testing multi-threaded usecase!");
+#ifdef __EVENT_MODEL_PRIORITY_QUEUE_CXX_17_7ADD
+      source->make_notify("Testing priority-listener usecase!");
+#endif
+#else
+      source->make_notify("Testing single-threaded usecase!");
+#endif
     }
 
     cout << "All listeners notified" << endl;
