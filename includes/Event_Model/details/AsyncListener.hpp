@@ -95,8 +95,8 @@ template <typename Event> struct AsyncListener final : public Listener<Event> {
   using Callback = typename Listener<Event>::Callback;
   using Connector = typename Listener<Event>::Connector;
 
-  AsyncListener(Callback&& callback, const ExceptionHandler& handler,
-      Connector&& connector)
+  AsyncListener(
+      Callback&& callback, const ExceptionHandler& handler, Connector connector)
       : Listener<Event>(std::move(callback), handler),
         processor_(makeEventProcessor(handler)) {
     if (connector) {
