@@ -1,7 +1,7 @@
 #ifndef __EVENT_MODEL_LISTENER_HPP
 #define __EVENT_MODEL_LISTENER_HPP
 
-#include "SourceInterface.hpp"
+#include "Connection.hpp"
 
 #include <functional>
 #include <memory>
@@ -42,6 +42,7 @@ using ExceptionHandler = std::function<void(const std::exception_ptr&)>;
 template <typename Event> struct Listener {
   using EventPtr = std::shared_ptr<Event>;
   using Callback = std::function<void(const EventPtr&)>;
+  using Connector = std::function<ConnectionPtr(Callback&&)>;
 
 protected:
   /**

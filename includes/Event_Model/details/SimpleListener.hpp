@@ -13,13 +13,14 @@ namespace Event_Model::details {
 template <typename Event> struct SimpleListener final : public Listener<Event> {
   using EventPtr = typename Listener<Event>::EventPtr;
   using Callback = typename Listener<Event>::Callback;
+  using Connector = typename Listener<Event>::Connector;
 
   SimpleListener(Callback&& callback, const ExceptionHandler& handler,
-      SourceInterfacePtr<Event> source)
+      Connector&& connector)
       : Listener<Event>(std::move(callback), handler) {
-    if (source) {
-      this->connection_ = source->subscribe(
-          [this](const EventPtr& event) { this->handle(event); });
+    if (connector) {
+      this->connection_ =
+          connector([this](const EventPtr& event) { this->handle(event); });
     } else {
       throw SourceNotInstantiated();
     }
