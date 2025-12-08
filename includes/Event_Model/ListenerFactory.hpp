@@ -42,7 +42,8 @@ namespace Event_Model {
  * @return Event_Model::ListenerPtr<Event> - correct listener implementation
  */
 template <typename Event>
-ListenerPtr<Event> makeListener(typename Listener<Event>::Callback&& callback,
+ListenerPtr<Event> makeListener(
+    const typename Listener<Event>::Callback& callback,
     const ExceptionHandler& exception_handler,
     typename Listener<Event>::Connector&& connector,
     [[maybe_unused]] int8_t priority = 0) {
@@ -73,7 +74,8 @@ ListenerPtr<Event> makeListener(typename Listener<Event>::Callback&& callback,
  * @return Event_Model::ListenerPtr<Event> - correct listener implementation
  */
 template <typename Event>
-ListenerPtr<Event> makeListener(typename Listener<Event>::Callback&& callback,
+ListenerPtr<Event> makeListener(
+    const typename Listener<Event>::Callback& callback,
     const ExceptionHandler& exception_handler, SourceInterfacePtr<Event> source,
     int8_t priority = 0) {
   if (!source) {

@@ -15,9 +15,9 @@ template <typename Event> struct SimpleListener final : public Listener<Event> {
   using Callback = typename Listener<Event>::Callback;
   using Connector = typename Listener<Event>::Connector;
 
-  SimpleListener(
-      Callback&& callback, const ExceptionHandler& handler, Connector connector)
-      : Listener<Event>(std::move(callback), handler) {
+  SimpleListener(const Callback& callback, const ExceptionHandler& handler,
+      Connector connector)
+      : Listener<Event>(callback, handler) {
     if (connector) {
       this->connection_ =
           connector([this](const EventPtr& event) { this->handle(event); });

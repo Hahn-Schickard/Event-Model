@@ -56,8 +56,8 @@ protected:
    * @param handler - a callable object that is used to handle any
    * thrown exceptions
    */
-  Listener(Callback&& callback, const ExceptionHandler& handler)
-      : callback_(std::move(callback)), error_(handler) {}
+  Listener(const Callback& callback, const ExceptionHandler& handler)
+      : callback_(callback), error_(handler) {}
 
   virtual ~Listener() = default;
 
