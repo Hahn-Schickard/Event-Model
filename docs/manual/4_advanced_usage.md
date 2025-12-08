@@ -1,5 +1,31 @@
 # Advanced usage
 
+## Customizing the Source
+
+The simples customization you can do for the `Source` class is to add the `FirstConnection` and the `LastDisconnection` callbacks, which will let you know when to start and stop sending the notifications to the attached `Listener` instances. This can help reduce resources usage, by letting you control your notification generation process. This can be done by simply providing the `FirstConnection` and the `LastDisconnection` callbacks to the `Source` class constructor.
+
+```cpp
+// CustomSource.hpp
+#include <Event_Model/Source.hpp>
+#include <string>
+
+void startNotifying(){
+ // start your process task
+ // for example read a line from text file or start receiving notifications
+}
+
+void stopNotifying(){
+ // stop your process task
+ // for example stop reading lines from text file or stop receiving notifications
+}
+
+auto source = std::make_shared<Event_Model::Source<std::string>>(&startNotifying, &stopNotifying);
+
+auto start_only_source = std::make_shared<Event_Model::Source<std::string>>(&startNotifying);
+
+auto stop_only_source = std::make_shared<Event_Model::Source<std::string>>(nullptr, &stopNotifying);
+```
+
 ## Customized Source Implementation
 
 If you want to, you can customize how the **Source** class dispatches **Event** notifications and how the **Listener** class processes them by using Object Orientated Programming principles
@@ -14,7 +40,13 @@ To customize the **Source** class, you can use the inheritance principle.
 #include <string>
 
 struct CustomSource : public Event_Model::Source<std::string> {
-  CustomSource(const std::string& name) : name_(name) {}
+  CustomSource(const std::string& name) : CustomSource(name, nullptr, nullptr) {}
+
+  // You can also use `FirstConnection` and `LastDisconnection` callbacks
+  CustomSource(const std::string& name, 
+    const Event_Model::FirstConnection& on_first_connection, 
+    const Event_Model::LastDisconnection& on_last_disconnection) 
+    : Event_Model::Source<std::string>(on_first_connection, on_last_disconnection), name_(name) {}
 
   // You MUST override the virtual dtor for correct deallocation
   ~CustomSource() override = default;
@@ -40,6 +72,7 @@ If you want to avoid relying on inheritance, you could use the composition princ
 
 struct SourceComposer {
   SourceComposer(const std::string& name)
+      // you can use `FirstConnection` and `LastDisconnection` callbacks here as well
       : source_(std::make_shared<Event_Model::Source<std::string>>()),
         name_(name) {}
 

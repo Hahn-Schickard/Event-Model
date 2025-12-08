@@ -51,7 +51,11 @@ private:
 };
 
 struct Lottery : public Source<LotteryEvent> {
-  Lottery() { print("~~~~~~~~~~~~ A New Lottery Has Started! ~~~~~~~~~~~~"); }
+  Lottery(const Event_Model::FirstConnection& first_connection_cb = nullptr,
+      const Event_Model::LastDisconnection& last_disconnection_cb = nullptr)
+      : Source<LotteryEvent>(first_connection_cb, last_disconnection_cb) {
+    print("~~~~~~~~~~~~ A New Lottery Has Started! ~~~~~~~~~~~~");
+  }
 
   ~Lottery() override {
     print("~~~~~~~~~~~~ The Lottery Has Ended! ~~~~~~~~~~~~");
@@ -213,7 +217,14 @@ int main() {
                        // thus waiting until all events were processed
     }
 
-    auto nonsense_lottery = make_shared<Lottery>();
+    // Create an event source that uses FirstConnection and LastDisconnection
+    // callbacks
+    auto nonsense_lottery = make_shared<Lottery>(
+        []() { print("First player registered for the Nonsense Lottery"); },
+        []() {
+          print("Oh no, this should never happen, since players outlive the "
+                "lottery!");
+        });
     auto dovydas = make_shared<Player>(nonsense_lottery, "Dovydas");
     auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
 

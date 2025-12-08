@@ -8,6 +8,8 @@
 #endif //__EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
 
 namespace Event_Model {
+using FirstConnection = std::function<void()>;
+using LastDisconnection = std::function<void()>;
 
 /**
  * @brief Internal implementation details of Event_Model library
@@ -30,6 +32,8 @@ struct DecoupledSource {
   virtual ConnectionPtr subscribe(TypeErasedCallbackPtr&&) = 0;
 
   virtual void notify() = 0;
+
+  virtual size_t connectionCount() = 0;
 };
 
 using DecoupledSourcePtr = std::unique_ptr<DecoupledSource>;
@@ -38,9 +42,15 @@ using DecoupledSourcePtr = std::unique_ptr<DecoupledSource>;
  * @brief Helper method to obtain the concrete
  * Event_Model::details::DecoupledSource implementation
  *
+ * @param first_connection_cb - used to inform that the first listener has
+ * connected, set to nullptr to disable this feature
+ * @param last_disconnection_cb - used to inform that the last listener has
+ * disconnected, set to nullptr to disable this feature
  * @return DecoupledSourcePtr
  */
-DecoupledSourcePtr makeDecoupledSource();
+DecoupledSourcePtr makeDecoupledSource(
+    const FirstConnection& first_connection_cb,
+    const LastDisconnection& last_disconnection_cb);
 
 /**
  * @brief Type Erased Wrapper for the event handler callback with the ability to
@@ -121,6 +131,19 @@ template <typename Event> struct Source : public SourceInterface<Event> {
   using EventPtr = typename SourceInterface<Event>::EventPtr;
   using Callback = typename SourceInterface<Event>::Callback;
 
+  /**
+   * @brief Create a new source instance
+   *
+   * @param first_connection_cb - used to inform that the first listener has
+   * connected, set to nullptr to disable this feature
+   * @param last_disconnection_cb - used to inform that the last listener has
+   * disconnected, set to nullptr to disable this feature
+   */
+  Source(const FirstConnection& first_connection_cb = nullptr,
+      const LastDisconnection& last_disconnection_cb = nullptr)
+      : source_(details::makeDecoupledSource(
+            first_connection_cb, last_disconnection_cb)) {}
+
   ~Source() override = default;
 
   ConnectionPtr subscribe(Callback&& handler) final {
@@ -142,8 +165,10 @@ template <typename Event> struct Source : public SourceInterface<Event> {
     }
   }
 
+  size_t connectionCount() final { return source_->connectionCount(); }
+
 private:
-  details::DecoupledSourcePtr source_ = details::makeDecoupledSource();
+  details::DecoupledSourcePtr source_;
 };
 
 template <typename Event> using SourcePtr = std::shared_ptr<Source<Event>>;

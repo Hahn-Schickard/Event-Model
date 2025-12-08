@@ -38,7 +38,8 @@ namespace Event_Model {
  * @param connector - a callable object that hides the
  * SourceInterfacePtr::subscribe() method
  * @param priority- event processing priority, only used in
- * multi-threaded mode
+ * multi-threaded mode, higher value means higher priority, 0
+ * represents normal priority
  * @return Event_Model::ListenerPtr<Event> - correct listener implementation
  */
 template <typename Event>
@@ -70,7 +71,8 @@ ListenerPtr<Event> makeListener(
  * thrown exceptions when event notifications are being processed
  * @param source - event source that will be listened to
  * @param priority - event processing priority, only used in
- * multi-threaded mode
+ * multi-threaded mode, higher value means higher priority, 0
+ * represents normal priority
  * @return Event_Model::ListenerPtr<Event> - correct listener implementation
  */
 template <typename Event>

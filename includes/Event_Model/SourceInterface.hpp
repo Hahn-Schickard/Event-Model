@@ -54,6 +54,13 @@ template <typename Event> struct SourceInterface {
   virtual void notify(const EventPtr&) = 0;
 
   /**
+   * @brief Get the number of current open connections
+   *
+   * @return size_t
+   */
+  virtual size_t connectionCount() = 0;
+
+  /**
    * @brief A helper method that tries to creates a valid Event Value and notify
    * the listeners with it
    *
