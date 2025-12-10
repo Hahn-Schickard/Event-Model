@@ -14,3 +14,5 @@ of this project.
 
 This product includes software developed at
 Copyright © 2008, Google Inc., BSD 2-Clause License (https://github.com/google/googletest/blob/release-1.8.1/LICENSE)
+Copyright © 2017 Pierre-Antoine Lacaze, MIT License (https://github.com/palacaze/sigslot/blob/v1.2.2/LICENSE)
+Copyright © 2024 Barak Shoshany, MIT License (https://github.com/bshoshany/thread-pool/blob/v5.0.0/LICENSE.txt)

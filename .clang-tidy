@@ -1,6 +1,7 @@
 Checks: >
   -*,
   bugprone-*,
+  -bugprone-easily-swappable-parameters,
   cert-*,
   clang-analyzer-*,
   modernize-*,
@@ -8,7 +9,9 @@ Checks: >
   -modernize-avoid-bind,
   -modernize-use-nodiscard,
   -modernize-return-braced-init-list,
+  -modernize-pass-by-value,
   performance-*,
+  -performance-avoid-endl,
   portability-*,
   readability-*,
   -readability-else-after-return,

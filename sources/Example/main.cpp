@@ -1,32 +1,25 @@
-#include "AsyncEventSource.hpp"
-#include "EventListenerInterface.hpp"
+#include "ListenerFactory.hpp"
+#include "Source.hpp"
 
-#include <chrono>
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+#include "ThreadPool.hpp"
+#endif
+
 #include <functional>
 #include <iostream>
-#include <thread>
+#include <mutex>
+#include <vector>
 
 using namespace std;
 using namespace Event_Model;
 
-enum class LotteryEventType { WON, DISQUALIFIED };
+enum class LotteryEventType : uint8_t { WON, DISQUALIFIED };
+mutex printer_mutex;
 
-class LotteryEvent {
-  string name_;
-  LotteryEventType event_;
-
-public:
-  LotteryEvent(string person_name, LotteryEventType event_type)
-      : name_(move(person_name)), event_(event_type) {}
-
-  const string& getName() const { return name_; }
-  LotteryEventType getEventType() const { return event_; }
-
-  string toString() const {
-    return name_ + " " +
-        (event_ == LotteryEventType::WON ? "Won" : "Disqualified");
-  }
-};
+void print(const string& msg) {
+  auto lock = scoped_lock(printer_mutex);
+  cout << msg << endl;
+}
 
 void handleException(const exception_ptr& ex) {
   try {
@@ -34,174 +27,224 @@ void handleException(const exception_ptr& ex) {
       rethrow_exception(ex);
     }
   } catch (const exception& e) {
-    cout << e.what() << endl;
+    auto lock = scoped_lock(printer_mutex);
+    cerr << "Exception: " << e.what() << endl;
   }
 }
 
-struct Lottery : public AsyncEventSource<LotteryEvent> {
-  Lottery() : AsyncEventSource(bind(&handleException, placeholders::_1)) {
-    cout << "~~~~~~~~~~~~ A New Lottery Has Started! ~~~~~~~~~~~~" << endl;
+struct LotteryEvent {
+  LotteryEvent(string person_name, LotteryEventType event_type)
+      : name_(move(person_name)), event_(event_type) {}
+
+  string getName() const { return name_; }
+
+  LotteryEventType getEventType() const { return event_; }
+
+  string toString() const {
+    return name_ + " " +
+        (event_ == LotteryEventType::WON ? "Won" : "Disqualified");
   }
 
-  // NOLINTNEXTLINE
-  ~Lottery() {
-    cout << "~~~~~~~~~~~~ The Lottery Has Ended! ~~~~~~~~~~~~" << endl;
-    announceWinner();
+private:
+  string name_;
+  LotteryEventType event_;
+};
+
+struct Lottery : public Source<LotteryEvent> {
+  Lottery(const Event_Model::FirstConnection& first_connection_cb = nullptr,
+      const Event_Model::LastDisconnection& last_disconnection_cb = nullptr)
+      : Source<LotteryEvent>(first_connection_cb, last_disconnection_cb) {
+    print("~~~~~~~~~~~~ A New Lottery Has Started! ~~~~~~~~~~~~");
+  }
+
+  ~Lottery() override {
+    print("~~~~~~~~~~~~ The Lottery Has Ended! ~~~~~~~~~~~~");
+    try {
+      announceWinner();
+    } catch (...) {
+      // Make sure to handle exceptions in dtor
+      handleException(current_exception());
+    }
   }
 
   void setWinner(string name) { winner_ = move(name); }
 
   void disqualify(const string& name) {
-    cout << name << " has been disqualified for cheating." << endl;
-    notify(make_shared<LotteryEvent>(name, LotteryEventType::DISQUALIFIED));
+    auto event =
+        make_shared<LotteryEvent>(name, LotteryEventType::DISQUALIFIED);
+    notify(event);
+    print(event->getName() + " has been disqualified for cheating.");
   }
 
   void announceWinner() {
-    if (!winner_.empty()) {
-      cout << winner_ << " has won the Lottery! Congratulations!" << endl;
-      notify(make_shared<LotteryEvent>(winner_, LotteryEventType::WON));
-      cout << "All participants have been notified!" << endl;
-    } else {
-      cout << "No one has won this Lottery. The Prize is still unclaimed for "
-              "the next Lottery!"
-           << endl;
+    try {
+      if (!winner_.empty()) {
+        auto event = make_shared<LotteryEvent>(winner_, LotteryEventType::WON);
+        notify(event);
+        print(event->getName() + " won the lottery!");
+      } else {
+        print("No one has won this Lottery. The Prize is still unclaimed for "
+              "the next Lottery!");
+      }
+      print("All participants have been notified!");
+    } catch (const exception& ex) {
+      print("An exception occurred during winner announcement. Exception: " +
+          string(ex.what()));
     }
   }
 
 private:
-  string winner_ = string();
+  string winner_;
 };
 
-class Player : public EventListenerInterface<LotteryEvent> {
-protected:
-  string name_;
+struct Player {
+  using EventPtr = Listener<LotteryEvent>::EventPtr;
 
-public:
-  Player(const shared_ptr<Lottery>& lottery, string name)
-      : EventListenerInterface(lottery), name_(move(name)) {
-    cout << name_ << " : I am going to win this one!" << endl;
+  Player(shared_ptr<Lottery> lottery, const string& name, const string& msg)
+      : name_(name) {
+    listener_ = makeListener<LotteryEvent>(
+        [this](const EventPtr& event) { this->handleEvent(event); },
+        &handleException, // you can also use direct function pointers
+        move(lottery));
+    react(msg);
   }
+
+  Player(shared_ptr<Lottery> lottery, const string& name)
+      : Player(move(lottery), name, "I hope I win this one!") {}
 
   virtual ~Player() = default;
 
-  void handleEvent(shared_ptr<LotteryEvent> event) override {
+  virtual void handleEvent(const EventPtr& event) {
     if (event->getName() == name_) {
       if (event->getEventType() == LotteryEventType::DISQUALIFIED) {
-        cout << name_ << " : Why was I disqualified? The Lottery is fixed!"
-             << endl;
+        react("Why was I disqualified? The Lottery is fixed!");
       } else {
-        cout << name_ << " : I WON! I CAN'T BELIEVE IT. I WON!" << endl;
+        react("I WON! I CAN'T BELIEVE IT. I WON!");
       }
     } else if (event->getEventType() == LotteryEventType::DISQUALIFIED) {
-      cout << name_ << " : How is it even possible to cheat?" << endl;
+      react("How is it even possible to cheat, " + event->getName() + "?");
     } else {
-      cout << name_ << " : Congratulations " << event->getName() << "!" << endl;
+      react("Congratulations, " + event->getName() + "!");
     }
   }
+
+protected:
+  void react(const string& msg) const { print(name_ + ": " + msg); }
+
+  string name_;
+  ListenerPtr<LotteryEvent> listener_;
 };
 
-class Cheater : public Player {
-public:
-  Cheater(const shared_ptr<Lottery>& lottery, string name)
-      : Player(lottery, move(name)) {
-    cout << name_ << " : Lets make sure I wind this one!" << endl;
-  }
+struct Cheater : public Player {
+  Cheater(const shared_ptr<Lottery>& lottery, const string& name)
+      : Player(lottery, name, "Lets make sure I win this one!") {}
 
-  void handleEvent(shared_ptr<LotteryEvent> event) final {
+  void handleEvent(const EventPtr& event) final {
     if (event->getName() == name_) {
       if (event->getEventType() == LotteryEventType::DISQUALIFIED) {
-        cout << name_ << " : Dammit, I was cought...." << endl;
+        react("Dammit, I was caught...");
       } else {
-        cout << name_ << " : Mwahahahahahaha" << endl;
+        react("Mwahahahahahaha");
       }
     } else if (event->getEventType() == LotteryEventType::DISQUALIFIED) {
-      cout << name_ << " : Good ridance! Cheating is bad!" << endl;
+      react("You suck, " + event->getName() + "!");
     } else {
-      cout << name_ << " : " << event->getName()
-           << " surelly cheated. What a cheater!" << endl;
+      react(event->getName() + " surely cheated. What a cheater!");
     }
   }
 };
 
-class DisinterestedPlayer : public Player {
-public:
-  DisinterestedPlayer(const shared_ptr<Lottery>& lottery, string name)
-      : Player(lottery, move(name)) {}
+struct DisinterestedPlayer : public Player {
+  DisinterestedPlayer(const shared_ptr<Lottery>& lottery, const string& name)
+      : Player(lottery, name, "zZz") {}
 
-  void handleEvent(shared_ptr<LotteryEvent> event) final {
-    this_thread::sleep_for(100ms);
+  void handleEvent(const EventPtr& event) final {
     if (event->getName() == name_) {
       if (event->getEventType() == LotteryEventType::DISQUALIFIED) {
-        cout << name_ << " : Disqualified from what?" << endl;
+        react("Disqualified from what?");
       } else {
-        cout << name_ << " : I won something?" << endl;
+        react("I won something?");
       }
     }
   }
 };
 
-class Animal : public Player {
-public:
-  Animal(const shared_ptr<Lottery>& lottery, string name)
-      : Player(lottery, move(name)) {}
+struct Animal : public Player {
+  Animal(const shared_ptr<Lottery>& lottery, const string& name)
+      : Player(lottery, name, "Rawwwwr!") {}
 
-  void handleEvent(shared_ptr<LotteryEvent> event) final {
-    if (event->getEventType() != LotteryEventType::DISQUALIFIED) {
-      if (event->getName() == name_) {
-        throw runtime_error("Wait, animals can enter and win lotteries?");
-      }
+  void handleEvent(const EventPtr& event) final {
+    if (event->getName() == name_ &&
+        event->getEventType() != LotteryEventType::DISQUALIFIED) {
+      throw runtime_error("Wait, animals can enter and win lotteries?");
     }
   }
 };
 
 int main() {
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+  Simple_Thread_Pool::Manager::initialise();
+#endif
+  auto status = EXIT_FAILURE;
   try {
     { // scoped setup to showcase memory cleanup from smart ptrs
-      auto start = chrono::high_resolution_clock::now();
-
+      vector<shared_ptr<Player>> players;
       auto eurojackpot = make_shared<Lottery>();
-      auto tod = make_shared<DisinterestedPlayer>(eurojackpot, "Tod");
-      auto calus = make_shared<DisinterestedPlayer>(eurojackpot, "Calus");
+
+      players.emplace_back(
+          make_shared<DisinterestedPlayer>(eurojackpot, "Tod"));
+      players.emplace_back(
+          make_shared<DisinterestedPlayer>(eurojackpot, "Calus"));
       { // scoped registration to showcase listener detachment
         auto* mortarius = new DisinterestedPlayer(eurojackpot, "Mortarius");
         // scope stops access to mortarius after it is deleted
         delete mortarius;
       }
-      auto darius = make_shared<Player>(eurojackpot, "Darius");
-      auto rob = make_shared<Cheater>(eurojackpot, "Rob");
-      auto steal = make_shared<Cheater>(eurojackpot, "Steal");
-      auto bob = make_shared<Player>(eurojackpot, "Bob");
 
-      eurojackpot->disqualify("Rob");
+      players.emplace_back(make_shared<Player>(eurojackpot, "Darius"));
+      players.emplace_back(make_shared<Cheater>(eurojackpot, "Cheat"));
+      players.emplace_back(make_shared<Cheater>(eurojackpot, "Steal"));
+      players.emplace_back(make_shared<Player>(eurojackpot, "Bob"));
+      print("~~~~~~~~~~~~ Player Registration Has Ended! ~~~~~~~~~~~~");
+
+      eurojackpot->disqualify("Cheat");
       eurojackpot->disqualify("Calus");
       eurojackpot->disqualify("Darius");
       eurojackpot->setWinner("Tod");
 
       eurojackpot.reset(); // reseting the last shared_ptr calls it's destructor
-
-      auto end = chrono::high_resolution_clock::now();
-      cout << " Eurojackpot lottery took: "
-           << chrono::duration_cast<chrono::milliseconds>(end - start).count()
-           << " milliseconds to finish!" << endl;
+      players.clear(); // clearing player vector calls Listener destructors,
+                       // thus waiting until all events were processed
     }
 
-    auto nonsense_lottery = make_shared<Lottery>();
-    auto dovydas =
-        make_shared<DisinterestedPlayer>(nonsense_lottery, "Dovydas");
+    // Create an event source that uses FirstConnection and LastDisconnection
+    // callbacks
+    auto nonsense_lottery = make_shared<Lottery>(
+        []() { print("First player registered for the Nonsense Lottery"); },
+        []() {
+          print("Oh no, this should never happen, since players outlive the "
+                "lottery!");
+        });
+    auto dovydas = make_shared<Player>(nonsense_lottery, "Dovydas");
     auto cheetah = make_shared<Animal>(nonsense_lottery, "Cheetah");
 
     nonsense_lottery->setWinner("Cheetah");
     nonsense_lottery->announceWinner(); // handle thrown exception
-    this_thread::sleep_for(2s);
     nonsense_lottery->disqualify("Cheetah");
+    cheetah.reset();
     nonsense_lottery->setWinner("Dovydas");
-    nonsense_lottery.reset(); // announce new winner
+    nonsense_lottery.reset(); // announce new winner via destruction
+
+    dovydas.reset(); // wait until last listener processed all events
 
     cout << "End of examples!" << endl;
 
-    return EXIT_SUCCESS;
+    status = EXIT_SUCCESS;
   } catch (const exception& ex) {
-    cerr << "An unhandeled exception was caught: " << ex.what() << endl;
-    return EXIT_FAILURE;
+    cerr << "An unhandled exception was caught: " << ex.what() << endl;
   }
+#ifdef __EVENT_MODEL_MULTITHREADED_CXX_17_6DF4
+  Simple_Thread_Pool::Manager::terminate();
+#endif
+  return status;
 }
