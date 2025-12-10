@@ -23,8 +23,8 @@ struct SigSlotConnection final : public Connection {
     }
   }
 
-  SigSlotConnection(SigSlotConnection&&) = default;
-  SigSlotConnection& operator=(SigSlotConnection&&) = default;
+  SigSlotConnection(SigSlotConnection&&) = delete;
+  SigSlotConnection& operator=(SigSlotConnection&&) = delete;
 
   SigSlotConnection(const SigSlotConnection&) = delete;
   SigSlotConnection& operator=(const SigSlotConnection&) = delete;
