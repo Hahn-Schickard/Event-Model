@@ -139,7 +139,7 @@ template <typename Event> struct Source : public SourceInterface<Event> {
    * @param last_disconnection_cb - used to inform that the last listener has
    * disconnected, set to nullptr to disable this feature
    */
-  Source(const FirstConnection& first_connection_cb = nullptr,
+  explicit Source(const FirstConnection& first_connection_cb = nullptr,
       const LastDisconnection& last_disconnection_cb = nullptr)
       : source_(details::makeDecoupledSource(
             first_connection_cb, last_disconnection_cb)) {}
