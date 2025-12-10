@@ -1,5 +1,5 @@
 # Changelog
-## [0.5.0] - not released
+## [0.5.0] - 2025.12.10
 ### Added
  - compiler hardening settings
  - UML Class Diagrams
